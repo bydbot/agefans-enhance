@@ -241,15 +241,14 @@
   }
   &-item {
     width: 100%;
-    min-height: 32px;
     white-space: nowrap;
     color: white;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
   }
   &-list > &-item + &-item {
-    margin-top: 14px;
+    margin-top: 10px;
   }
 }
 
