@@ -2,7 +2,7 @@
 // @name         agefans Enhance Touch
 // @namespace    https://github.com/bydbot/agefans-enhance
 // @icon         https://www.age.tv/favicon.ico
-// @version      1.63.0-touch.1
+// @version      1.63.0-touch.2
 // @description  agefans Enhance 安卓平板触屏版：单击显隐控制条、双击播放/暂停、长按2x倍速、横滑进度、竖滑音量/模拟亮度、防误触锁屏。
 // @author       IronKinoko (touch fork by bydbot)
 // @include      https://www.age.tv/*
@@ -3611,7 +3611,6 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 			this.injectSettings();
 			this.injectSpeed();
 			this.injectNext();
-			this.injectWideSreen();
 			this.injectSearchActions();
 			KPlayer.plguinList.forEach((setup) => setup(this));
 			this.initEvent();
@@ -3678,6 +3677,10 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 				dom.className = "k-player-popover-backdrop";
 				dom.addEventListener("click", (e) => {
 					e.stopPropagation();
+				});
+				dom.addEventListener("dblclick", (e) => {
+					e.stopPropagation();
+					e.preventDefault();
 				});
 				container === null || container === void 0 || container.prepend(dom);
 				this.showControls(false);
@@ -4687,7 +4690,7 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 				content: `
     <table class="k-table">
       <tbody>
-      <tr><td>脚本版本</td><td>1.63.0-touch.1</td></tr>
+      <tr><td>脚本版本</td><td>1.63.0-touch.2</td></tr>
       <tr>
         <td>脚本作者</td>
         <td><a target="_blank" rel="noreferrer" href="https://github.com/IronKinoko">IronKinoko</a></td>
@@ -4813,7 +4816,7 @@ ${src}
 
 # 环境
 userAgent: ${navigator.userAgent}
-脚本版本: 1.63.0-touch.1
+脚本版本: 1.63.0-touch.2
 `;
 	//#endregion
 	//#region src/player/plugins/shortcuts/help/index.ts
@@ -6403,6 +6406,7 @@ userAgent: ${navigator.userAgent}
 				}
 				const now = Date.now();
 				if (now - this.lastTapTime <= DOUBLE_TAP_MS && Math.hypot(((_touch$clientX = touch === null || touch === void 0 ? void 0 : touch.clientX) !== null && _touch$clientX !== void 0 ? _touch$clientX : this.startX) - this.lastTapX, ((_touch$clientY = touch === null || touch === void 0 ? void 0 : touch.clientY) !== null && _touch$clientY !== void 0 ? _touch$clientY : this.startY) - this.lastTapY) <= DOUBLE_TAP_DISTANCE) {
+					if (e.cancelable) e.preventDefault();
 					clearTimeout(this.singleTapTimer);
 					this.lastTapTime = 0;
 					this.player.plyr.togglePlay();
@@ -6432,7 +6436,7 @@ userAgent: ${navigator.userAgent}
 					this.player.toggleControls();
 				}, DOUBLE_TAP_MS);
 			});
-			_defineProperty(this, "onMouseDblClick", () => {
+			_defineProperty(this, "onMouseDblClick", (e) => {
 				if (Date.now() - this.lastTouchEndTime < GHOST_CLICK_MS) return;
 				if (this.isLocked) return;
 				clearTimeout(this.singleTapTimer);
@@ -6467,11 +6471,26 @@ userAgent: ${navigator.userAgent}
 		bindEvents() {
 			this.listen(this.layer, "touchstart", this.onTouchStart, { passive: true });
 			this.listen(this.layer, "touchmove", this.onTouchMove, { passive: false });
-			this.listen(this.layer, "touchend", this.onTouchEnd, { passive: true });
+			this.listen(this.layer, "touchend", this.onTouchEnd, { passive: false });
 			this.listen(this.layer, "touchcancel", this.onTouchCancel, { passive: true });
 			this.listen(this.layer, "click", this.onMouseClick);
-			this.listen(this.layer, "dblclick", this.onMouseDblClick);
+			const onContainerDblClick = (e) => {
+				const controls = this.player.plyr.elements.controls;
+				if (controls && controls.contains(e.target)) return;
+				e.stopImmediatePropagation();
+				e.preventDefault();
+				if (e.target === this.layer) this.onMouseDblClick(e);
+			};
+			const container = this.player.$videoWrapper[0];
+			container.addEventListener("dblclick", onContainerDblClick, { capture: true });
+			this.destroyFns.push(() => {
+				container.removeEventListener("dblclick", onContainerDblClick, { capture: true });
+			});
 			this.listen(this.lockBtn, "click", this.onLockClick);
+			this.listen(this.lockBtn, "dblclick", (e) => {
+				e.stopPropagation();
+				e.preventDefault();
+			});
 			this.listen(this.lockBtn, "touchend", (e) => {
 				e.stopPropagation();
 			});
