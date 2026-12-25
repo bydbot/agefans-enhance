@@ -105,16 +105,39 @@ export class TouchController {
   private bindEvents() {
     this.listen(this.layer, 'touchstart', this.onTouchStart, { passive: true })
     this.listen(this.layer, 'touchmove', this.onTouchMove, { passive: false })
-    this.listen(this.layer, 'touchend', this.onTouchEnd, { passive: true })
+    this.listen(this.layer, 'touchend', this.onTouchEnd, { passive: false })
     this.listen(this.layer, 'touchcancel', this.onTouchCancel, {
       passive: true,
     })
 
     // 桌面浏览器非模拟触屏下仍可用点击显隐、双击播放/暂停
     this.listen(this.layer, 'click', this.onMouseClick)
-    this.listen(this.layer, 'dblclick', this.onMouseDblClick)
+
+    // 在捕获阶段拦截 Plyr 3.6.4 内置在 .plyr 容器上的双击全屏监听（避免双击变成 全屏+播放）
+    const onContainerDblClick = (e: MouseEvent) => {
+      const controls = this.player.plyr.elements.controls
+      if (controls && controls.contains(e.target as Node)) return
+      e.stopImmediatePropagation()
+      e.preventDefault()
+      if (e.target === this.layer) {
+        this.onMouseDblClick(e)
+      }
+    }
+    const container = this.player.$videoWrapper[0]
+    container.addEventListener('dblclick', onContainerDblClick, {
+      capture: true,
+    })
+    this.destroyFns.push(() => {
+      container.removeEventListener('dblclick', onContainerDblClick, {
+        capture: true,
+      })
+    })
 
     this.listen(this.lockBtn, 'click', this.onLockClick)
+    this.listen(this.lockBtn, 'dblclick', (e) => {
+      e.stopPropagation()
+      e.preventDefault()
+    })
     this.listen(this.lockBtn, 'touchend', (e) => {
       e.stopPropagation()
     })
@@ -325,6 +348,7 @@ export class TouchController {
       ) <= DOUBLE_TAP_DISTANCE
 
     if (isDoubleTap) {
+      if (e.cancelable) e.preventDefault()
       clearTimeout(this.singleTapTimer)
       this.lastTapTime = 0
       this.player.plyr.togglePlay()
@@ -373,7 +397,7 @@ export class TouchController {
     }, DOUBLE_TAP_MS)
   }
 
-  private onMouseDblClick = () => {
+  private onMouseDblClick = (e: MouseEvent) => {
     if (Date.now() - this.lastTouchEndTime < GHOST_CLICK_MS) return
     if (this.isLocked) return
     clearTimeout(this.singleTapTimer)

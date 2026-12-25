@@ -188,7 +188,6 @@ export class KPlayer {
     this.injectSettings()
     this.injectSpeed()
     this.injectNext()
-    this.injectWideSreen()
     this.injectSearchActions()
 
     KPlayer.plguinList.forEach((setup) => setup(this))
@@ -296,6 +295,10 @@ export class KPlayer {
       dom.className = 'k-player-popover-backdrop'
       dom.addEventListener('click', (e) => {
         e.stopPropagation()
+      })
+      dom.addEventListener('dblclick', (e) => {
+        e.stopPropagation()
+        e.preventDefault()
       })
       container?.prepend(dom)
       this.showControls(false)
