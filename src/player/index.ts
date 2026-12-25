@@ -4,7 +4,9 @@ import { KPlayer } from './Kplayer'
 import { setup as setupDanmaku } from './plugins/danmaku'
 import { setup as setupShortcuts } from './plugins/shortcuts'
 import { setup as setupAutoSeek } from './plugins/autoseek'
+import { setup as setupTouch } from './plugins/touch'
 
 KPlayer.register(setupShortcuts)
 KPlayer.register(setupDanmaku)
 KPlayer.register(setupAutoSeek)
+KPlayer.register(setupTouch)

@@ -1,4 +1,7 @@
 import './popover.scss'
+
+let activePopoverCloser: (() => void) | undefined
+
 export function popover(opts: {
   target: string | JQuery
   overlay: string | JQuery
@@ -10,13 +13,16 @@ export function popover(opts: {
    * scroll so the inset survives scrolling.
    */
   className?: string
+  /** Clicking a `.k-menu-item` inside the panel closes the popover. */
+  closeOnMenuClick?: boolean
   onVisibleChange?: (visible: boolean) => void
 }) {
   const {
     target,
     overlay,
-    trigger = 'hover',
+    trigger = 'click',
     className,
+    closeOnMenuClick = false,
     onVisibleChange,
   } = opts
   const $target = $(target as JQuery)
@@ -32,21 +38,48 @@ export function popover(opts: {
 
   let isActive = false
   let timeId: number | undefined
+
+  const applyVisible = (visible: boolean) => {
+    if (visible) {
+      if (activePopoverCloser && activePopoverCloser !== closeSelf) {
+        activePopoverCloser()
+      }
+      activePopoverCloser = closeSelf
+      isActive = true
+      $content.stop(true, true).fadeIn('fast')
+      $target.addClass('k-popover-active')
+      onVisibleChange?.(true)
+    } else {
+      if (activePopoverCloser === closeSelf) {
+        activePopoverCloser = undefined
+      }
+      isActive = false
+      $content.stop(true, true).fadeOut('fast')
+      $target.removeClass('k-popover-active')
+      onVisibleChange?.(false)
+    }
+  }
+
+  const closeSelf = () => {
+    clearTimeout(timeId)
+    if (isActive) applyVisible(false)
+  }
+
   const toggle = (visible: boolean, delay?: number) => {
     clearTimeout(timeId)
+    if (delay == null) {
+      applyVisible(visible)
+      return
+    }
     timeId = window.setTimeout(() => {
-      if (visible) {
-        isActive = true
-        $content.fadeIn('fast')
-        $target.addClass('k-popover-active')
-        onVisibleChange?.(true)
-      } else {
-        isActive = false
-        $content.fadeOut('fast')
-        $target.removeClass('k-popover-active')
-        onVisibleChange?.(false)
-      }
+      applyVisible(visible)
     }, delay)
+  }
+
+  if (closeOnMenuClick) {
+    $panel.on('click', '.k-menu-item', () => {
+      toggle(false)
+    })
   }
 
   if (trigger === 'click') {

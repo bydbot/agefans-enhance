@@ -16,7 +16,6 @@ import {
   speedList,
 } from './html'
 import './index.scss'
-import { Shortcuts } from './plugins/shortcuts'
 import { isUrl } from '../utils/isUrl'
 import { parseSubtitles } from '../utils/subtitles'
 import { sleep } from '../utils/sleep'
@@ -91,6 +90,7 @@ export class KPlayer {
   tsumaLength: number
   curentTsuma: number
   private isHoverControls = false
+  private openPopoverCount = 0
   $settings!: JQuery<HTMLElement>
   $speed!: JQuery<HTMLElement>
   localPlayTimeKey: string
@@ -134,6 +134,8 @@ export class KPlayer {
     this.plyr = new Plyr('#k-player', {
       autoplay: this.localConfig.autoplay,
       keyboard: { global: false, focused: false },
+      clickToPlay: false,
+      hideControls: false,
       controls: [
         'play-large',
         'play',
@@ -154,8 +156,8 @@ export class KPlayer {
       },
       i18n,
       tooltips: {
-        controls: true,
-        seek: true,
+        controls: false,
+        seek: false,
       },
       disableContextMenu: false,
       loadSprite: false,
@@ -166,12 +168,6 @@ export class KPlayer {
     this.$videoWrapper
       .find('.plyr__time--duration')
       .after('<div class="plyr__controls__item k-player-controls-spacer"/>')
-
-    this.$videoWrapper
-      .find('[data-plyr="pip"] .plyr__tooltip')
-      .html(
-        `画中画(<k-shortcuts-tip command=${Shortcuts.Commands.togglePIP}></k-shortcuts-tip>)`
-      )
 
     this.$videoWrapper.append(
       this.$loading,
@@ -249,8 +245,71 @@ export class KPlayer {
 
   hideControlsDebounced = debounce(() => {
     const dom = this.$videoWrapper[0]
-    if (!this.isHoverControls) dom?.classList.add('plyr--hide-controls')
-  }, 1000)
+    if (
+      !this.isHoverControls &&
+      this.openPopoverCount === 0 &&
+      !this.plyr.paused
+    ) {
+      dom?.classList.add('plyr--hide-controls')
+    }
+  }, 3500)
+
+  showControls(autoHide = true) {
+    this.hideControlsDebounced.cancel()
+    this.$videoWrapper[0]?.classList.remove('plyr--hide-controls')
+    if (autoHide && !this.plyr.paused && this.openPopoverCount === 0) {
+      this.hideControlsDebounced()
+    }
+  }
+
+  hideControls() {
+    this.hideControlsDebounced.cancel()
+    if (this.openPopoverCount > 0) return
+    this.$videoWrapper[0]?.classList.add('plyr--hide-controls')
+  }
+
+  toggleControls() {
+    const el = this.$videoWrapper[0]
+    if (!el) return
+    if (el.classList.contains('plyr--hide-controls')) {
+      this.showControls(true)
+    } else {
+      this.hideControls()
+    }
+  }
+
+  setPopoverOpen(visible: boolean) {
+    this.openPopoverCount = Math.max(
+      0,
+      this.openPopoverCount + (visible ? 1 : -1)
+    )
+    const isOpen = this.openPopoverCount > 0
+    const container = this.plyr.elements.container
+    container?.classList.toggle('k-player-controls-force-show', isOpen)
+
+    const existingBackdrop = container?.querySelector(
+      '.k-player-popover-backdrop'
+    )
+    if (isOpen && !existingBackdrop) {
+      const dom = document.createElement('div')
+      dom.style.cssText = 'position: absolute; inset: 0; z-index: 10;'
+      dom.className = 'k-player-popover-backdrop'
+      dom.addEventListener('click', (e) => {
+        e.stopPropagation()
+      })
+      container?.prepend(dom)
+      this.showControls(false)
+    } else if (!isOpen) {
+      existingBackdrop?.remove()
+      if (!this.plyr.paused) {
+        this.hideControlsDebounced()
+      }
+    }
+  }
+
+  private onPopoverVisibleChange = (visible: boolean) => {
+    this.setPopoverOpen(visible)
+  }
 
   hideCursorDebounced = debounce(() => {
     const dom = this.$videoWrapper[0]
@@ -396,8 +455,11 @@ export class KPlayer {
         this.message.info('视频播放失败，链接资源可能失效了', 4000)
       }
     })
+    this.on('play', () => {
+      this.showControls(true)
+    })
     this.on('pause', () => {
-      this.hideControlsDebounced()
+      this.showControls(false)
     })
     this.on('prev', () => {
       this.message.info('正在切换上一集')
@@ -414,11 +476,20 @@ export class KPlayer {
     this.on('enterfullscreen', () => {
       this.$videoWrapper.addClass('k-player-fullscreen')
       tryFixExitFullscreenOnInit()
+      try {
+        const orientation = screen.orientation as ScreenOrientation & {
+          lock?: (mode: string) => Promise<void>
+        }
+        orientation?.lock?.('landscape')?.catch?.(() => {})
+      } catch (error) {}
     })
     this.on('exitfullscreen', () => {
       this.$videoWrapper.removeClass('k-player-fullscreen')
       this.toggleWidescreen(false)
       tryFixExitFullscreenOnInit()
+      try {
+        screen.orientation?.unlock?.()
+      } catch (error) {}
     })
     this.on('volumechange', () => {
       this.configSaveToLocal('volume', this.plyr.volume)
@@ -455,15 +526,6 @@ export class KPlayer {
       this.$pip.fadeOut()
     })
 
-    const onMessage = (e: MessageEvent) => {
-      if (e.data?.key === 'transportShortcut') {
-        const data = e.data.data
-        const event = new KeyboardEvent('keydown', data)
-        window.dispatchEvent(event)
-      }
-    }
-    this.bindEvent(window, 'message', onMessage as EventListener)
-
     $('.plyr__controls button,.plyr__controls input').on('mouseleave', (e) => {
       e.target.blur()
     })
@@ -472,10 +534,6 @@ export class KPlayer {
     const onMouseMove = () => {
       playerEl.classList.remove('plyr--hide-cursor')
       this.hideCursorDebounced()
-
-      if (this.plyr.paused) {
-        this.hideControlsDebounced()
-      }
     }
     this.bindEvent(playerEl, 'mousemove', onMouseMove)
 
@@ -496,8 +554,7 @@ export class KPlayer {
     let timeId: number
     const $dom = this.$wrapper.find("input[type='range']")
 
-    $dom.trigger('mouseup').off('mousedown').off('mouseup')
-    $dom.on('mousedown', function () {
+    const startShake = function (this: HTMLElement) {
       clearInterval(timeId)
       let i = 0
       timeId = window.setInterval(() => {
@@ -505,11 +562,16 @@ export class KPlayer {
           .removeClass()
           .addClass(`shake-${i++ % 2}`)
       }, 100)
-    })
-    $dom.on('mouseup', function () {
+    }
+    const stopShake = function (this: HTMLElement) {
       clearInterval(timeId)
       $(this).removeClass()
-    })
+    }
+
+    $dom
+      .off('mousedown mouseup touchstart touchend touchcancel')
+      .on('mousedown touchstart', startShake)
+      .on('mouseup touchend touchcancel', stopShake)
   }
 
   on(
@@ -553,7 +615,7 @@ export class KPlayer {
   }
 
   private injectSettings() {
-    this.$settings = createSettingsHTML()
+    this.$settings = createSettingsHTML(this.onPopoverVisibleChange)
 
     this.$settings
       .find<HTMLInputElement>('[name=showPlayLarge]')
@@ -624,7 +686,7 @@ export class KPlayer {
   }
 
   private injectSpeed() {
-    this.$speed = createSpeedHTML()
+    this.$speed = createSpeedHTML(this.onPopoverVisibleChange)
     const speedItems = this.$speed.find('.k-speed-item')
     const localSpeed = this.localConfig.speed
     speedItems.each((_, el) => {
@@ -687,9 +749,9 @@ export class KPlayer {
   }
 
   private async injectSearchActions() {
-    this.$searchActions = createSearchActionsHTML().toggle(
-      this.localConfig.showSearchActions
-    )
+    this.$searchActions = createSearchActionsHTML(
+      this.onPopoverVisibleChange
+    ).toggle(this.localConfig.showSearchActions)
     this.$searchActions.insertBefore(this.$speed)
 
     const actions = await this.context.getSearchActions()
@@ -791,6 +853,7 @@ export class KPlayer {
     this.hls = undefined
 
     this.shortcuts.destroy()
+    this.touch?.destroy()
 
     try {
       this.toggleWidescreen(false)

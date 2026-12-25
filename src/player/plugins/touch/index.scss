@@ -1,0 +1,183 @@
+.k-touch-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.k-player-fullscreen .k-touch-layer,
+#k-player-wrapper.k-player-widescreen .k-touch-layer {
+  touch-action: none;
+}
+
+.k-touch-brightness {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.06s linear;
+}
+
+.k-touch-lock-btn {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 25;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.22s ease, transform 0.15s ease, background 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+  backdrop-filter: blur(6px);
+
+  svg {
+    width: 22px;
+    height: 22px;
+    display: block;
+  }
+
+  &:active {
+    transform: translateY(-50%) scale(0.92);
+    background: rgba(0, 0, 0, 0.78);
+  }
+}
+
+.plyr--hide-controls .k-touch-lock-btn {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.k-touch-locked {
+  .plyr__controls,
+  #k-player-header,
+  .k-player-progress,
+  .plyr__control--overlaid {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  .k-touch-lock-btn {
+    border-color: var(--k-player-primary-color, #00b3ff);
+    color: var(--k-player-primary-color, #00b3ff);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &.k-touch-lock-reveal .k-touch-lock-btn {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.k-touch-hud {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 30;
+  min-width: 132px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  backdrop-filter: blur(8px);
+
+  &.is-visible {
+    opacity: 1;
+  }
+
+  &.is-top {
+    top: 22px;
+    transform: translateX(-50%);
+    min-width: 0;
+    padding: 8px 16px;
+    flex-direction: row;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  &-icon {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+
+    svg {
+      width: 22px;
+      height: 22px;
+    }
+  }
+
+  &-text {
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  &-sub {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.78);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  &-bar {
+    width: 112px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.28);
+    overflow: hidden;
+
+    &-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--k-player-primary-color, #00b3ff);
+    }
+  }
+}
+
+.k-touch-speed-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--k-player-primary-color, #00b3ff);
+  animation: k-touch-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes k-touch-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+}

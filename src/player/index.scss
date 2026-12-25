@@ -47,10 +47,10 @@
   .plyr--full-ui.plyr--video input[type='range'] {
     cursor: pointer;
     &::-webkit-slider-thumb {
-      transform: scale(0);
+      transform: scale(1);
     }
     &:hover::-webkit-slider-thumb {
-      transform: scale(1);
+      transform: scale(1.08);
     }
     &:active::-webkit-slider-thumb {
       transition: all 0.1s linear;
@@ -238,26 +238,50 @@
 
   .plyr__controls {
     z-index: 20;
+    padding-top: 40px;
+    padding-bottom: 10px;
+    padding-left: 12px;
+    padding-right: 12px;
+    gap: 2px;
+
     .plyr__controls__item:first-child {
       margin-right: 0;
     }
+    .plyr__control {
+      min-width: 40px;
+      min-height: 40px;
+      padding: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-tap-highlight-color: transparent;
+    }
     .plyr__controls__item.plyr__progress__container {
       position: absolute;
-      top: 15px;
-      left: 10px;
-      right: 10px;
-      --plyr-range-track-height: 2px;
-      &:hover {
-        --plyr-range-track-height: 4px;
+      top: 4px;
+      left: 14px;
+      right: 14px;
+      padding: 8px 0;
+      margin: 0;
+      --plyr-range-track-height: 4px;
+      --plyr-range-thumb-height: 18px;
+      --plyr-range-thumb-width: 18px;
+      &:active {
+        --plyr-range-track-height: 6px;
       }
     }
 
     .k-text-btn {
-      display: inline-block;
-      padding: 0 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 0 12px;
       text-align: center;
+      -webkit-tap-highlight-color: transparent;
       &-text {
-        line-height: 32px;
+        line-height: 40px;
+        font-size: 14px;
         user-select: none;
       }
     }
@@ -265,12 +289,18 @@
 
   @media (max-width: 576px) {
     .plyr__controls {
-      padding-top: 30px;
+      padding-top: 40px;
     }
     [data-plyr='pip'],
     [data-plyr='widescreen'],
     .plyr__volume {
       display: none;
+    }
+  }
+
+  @media (pointer: coarse) {
+    .plyr__tooltip {
+      display: none !important;
     }
   }
 }

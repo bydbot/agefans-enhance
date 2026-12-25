@@ -1,4 +1,3 @@
-import { renderKey } from '../../../utils/renderKey'
 import { KPlayer } from '../../Kplayer'
 import { KeyBindings } from './keybindings'
 import { Command, Commands } from './types'
@@ -13,8 +12,7 @@ declare module '../../KPlayer' {
 export class Shortcuts {
   constructor(private player: KPlayer) {
     player.shortcuts = this
-    window.addEventListener('keydown', this.handleKeyEvent, { capture: true })
-    window.addEventListener('keyup', this.handleKeyEvent, { capture: true })
+    // 触屏版默认不挂载键盘监听，仅保留命令注册表供其他插件与适配器调用
   }
   static Commands = Commands
   static keyBindings = new KeyBindings()
@@ -47,42 +45,15 @@ export class Shortcuts {
     }
   }
 
-  destroy() {
-    window.removeEventListener('keydown', this.handleKeyEvent, {
-      capture: true,
-    })
-    window.removeEventListener('keyup', this.handleKeyEvent, { capture: true })
-  }
+  destroy() {}
 }
 
 customElements.define(
   'k-shortcuts-tip',
   class extends HTMLElement {
-    unsubscribe: () => void
-    node: HTMLSpanElement
     constructor() {
       super()
-
-      this.node = document.createElement('span')
-      const shadowRoot = this.attachShadow({ mode: 'open' })
-      shadowRoot.appendChild(this.node)
-
-      this.unsubscribe = Shortcuts.keyBindings.subscribe(() => {
-        this.renderKey()
-      })
-      this.renderKey()
-    }
-
-    renderKey() {
-      const command = this.getAttribute('command')!
-      const kb = Shortcuts.keyBindings.getKeyBinding(command)
-      if (kb) {
-        this.node.textContent = renderKey(kb.key)
-      }
-    }
-
-    disconnectedCallback() {
-      this.unsubscribe()
+      this.attachShadow({ mode: 'open' })
     }
   }
 )

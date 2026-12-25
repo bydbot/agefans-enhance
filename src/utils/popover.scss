@@ -17,7 +17,10 @@
     overflow-x: hidden;
     overflow-y: auto;
     cursor: initial;
-    max-height: var(--k-player-popover-max-height, 70vh);
+    max-height: var(
+      --k-player-popover-max-height,
+      min(68vh, calc(100vh - 80px))
+    );
     color: var(--k-player-color);
 
     // Fields inside a player popover sit on dark glass, so they are wells in

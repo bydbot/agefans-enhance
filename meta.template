@@ -1,10 +1,10 @@
 // ==UserScript==
-// @name         agefans Enhance
-// @namespace    https://github.com/IronKinoko/agefans-enhance
+// @name         agefans Enhance Touch
+// @namespace    https://github.com/bydbot/agefans-enhance
 // @icon         https://www.age.tv/favicon.ico
 // @version      #version#
 // @description  #description#
-// @author       IronKinoko
+// @author       IronKinoko (touch fork by bydbot)
 // @include      https://www.age.tv/*
 // @include      https://www.agefans.*
 // @include      https://www.agedm.*
@@ -39,8 +39,8 @@
 // @grant        GM_registerMenuCommand
 // @connect      dandanplay.net
 // @license      MIT
-// @downloadURL  https://github.com/IronKinoko/agefans-enhance/raw/gh-pages/index.user.js
-// @updateURL    https://github.com/IronKinoko/agefans-enhance/raw/gh-pages/index.user.js
+// @downloadURL  https://raw.githubusercontent.com/bydbot/agefans-enhance/touch-dist/index.user.js
+// @updateURL    https://raw.githubusercontent.com/bydbot/agefans-enhance/touch-dist/index.user.js
 // ==/UserScript==
 
 /**

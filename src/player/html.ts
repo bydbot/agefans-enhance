@@ -1,5 +1,4 @@
 import { popover } from '../utils/popover'
-import { Shortcuts } from './plugins/shortcuts'
 // @ts-ignore
 import PlyrSVG from 'plyr/dist/plyr.svg?raw'
 
@@ -88,7 +87,7 @@ aria-hidden="true"
     <svg focusable="false">
       <use xlink:href="#next"></use>
     </svg>
-    <span class="plyr__tooltip">下一集(<k-shortcuts-tip command="${Shortcuts.Commands.next}"></k-shortcuts-tip>)</span>
+    <span class="plyr__tooltip">下一集</span>
   </button>
 </template>
 
@@ -105,8 +104,8 @@ aria-hidden="true"
     <svg class="icon--pressed" focusable="false">
       <use xlink:href="#widescreen-quit"></use>
     </svg>
-    <span class="label--not-pressed plyr__tooltip">网页全屏(<k-shortcuts-tip command="${Shortcuts.Commands.toggleWidescreen}"></k-shortcuts-tip>)</span>
-    <span class="label--pressed plyr__tooltip">退出网页全屏(<k-shortcuts-tip command="${Shortcuts.Commands.toggleWidescreen}"></k-shortcuts-tip>)</span>
+    <span class="label--not-pressed plyr__tooltip">网页全屏</span>
+    <span class="label--pressed plyr__tooltip">退出网页全屏</span>
   </button>
 </template>
 
@@ -152,13 +151,16 @@ export const pipHTML = `
 </div>`
 
 export const speedList = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3]
-export const createSpeedHTML = () =>
+export const createSpeedHTML = (onVisibleChange?: (visible: boolean) => void) =>
   popover({
     target: `
 <div id="k-speed" class="plyr__controls__item k-popover k-text-btn">
   <span id="k-speed-text" class="k-text-btn-text">倍速</span>
 </div>
 `,
+    trigger: 'click',
+    closeOnMenuClick: true,
+    onVisibleChange,
     className: 'k-popover-content--menu',
     overlay: `<ul class="k-menu">
 ${[...speedList]
@@ -171,13 +173,17 @@ ${[...speedList]
 </ul>`,
   })
 
-export const createSettingsHTML = () =>
+export const createSettingsHTML = (
+  onVisibleChange?: (visible: boolean) => void
+) =>
   popover({
     target: `
 <button id="k-settings" type="button" class="plyr__control plyr__controls__item">
   <svg><use href="#plyr-settings" /></svg>
 </button>
 `,
+    trigger: 'click',
+    onVisibleChange,
     overlay: `
 <div class="k-settings-list k-player-settings">
   <label class="k-settings-item">
@@ -208,13 +214,18 @@ export const createSettingsHTML = () =>
 `,
   })
 
-export const createSearchActionsHTML = () =>
+export const createSearchActionsHTML = (
+  onVisibleChange?: (visible: boolean) => void
+) =>
   popover({
     target: `
 <div class="plyr__controls__item k-popover k-text-btn">
   <span class="k-text-btn-text">画质</span>
 </div>
 `,
+    trigger: 'click',
+    closeOnMenuClick: true,
+    onVisibleChange,
     className: 'k-popover-content--menu',
     overlay: `<ul class="k-menu"></ul>`,
   })
@@ -229,8 +240,8 @@ export const progressHTML = `
 export const i18n = {
   restart: '重播',
   rewind: '快退 {seektime}s',
-  play: '播放(空格键)',
-  pause: '暂停(空格键)',
+  play: '播放',
+  pause: '暂停',
   fastForward: '快进 {seektime}s',
   seek: 'Seek',
   seekLabel: '{currentTime} / {duration}',
@@ -239,13 +250,13 @@ export const i18n = {
   currentTime: '当前时间',
   duration: '片长',
   volume: '音量',
-  mute: '静音(M)',
-  unmute: '取消静音(M)',
+  mute: '静音',
+  unmute: '取消静音',
   enableCaptions: '显示字幕',
   disableCaptions: '隐藏字幕',
   download: '下载',
-  enterFullscreen: '进入全屏(F)',
-  exitFullscreen: '退出全屏(F)',
+  enterFullscreen: '进入全屏',
+  exitFullscreen: '退出全屏',
   frameTitle: '标题名称： {title}',
   captions: '字幕',
   settings: '设置',
