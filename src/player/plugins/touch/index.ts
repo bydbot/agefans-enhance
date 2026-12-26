@@ -184,6 +184,20 @@ export class TouchController {
     }, LOCK_REVEAL_MS)
   }
 
+  private hideLockButton() {
+    clearTimeout(this.lockRevealTimer)
+    this.player.$videoWrapper[0].classList.remove('k-touch-lock-reveal')
+  }
+
+  private toggleLockButtonReveal() {
+    const container = this.player.$videoWrapper[0]
+    if (container.classList.contains('k-touch-lock-reveal')) {
+      this.hideLockButton()
+    } else {
+      this.revealLockButton()
+    }
+  }
+
   private onTouchStart = (e: TouchEvent) => {
     if (e.touches.length !== 1) {
       this.cancelActiveGesture()
@@ -335,7 +349,7 @@ export class TouchController {
     if (Math.hypot(dx, dy) >= MOVE_THRESHOLD) return
 
     if (this.isLocked) {
-      this.revealLockButton()
+      this.toggleLockButtonReveal()
       return
     }
 
@@ -388,7 +402,7 @@ export class TouchController {
   private onMouseClick = () => {
     if (Date.now() - this.lastTouchEndTime < GHOST_CLICK_MS) return
     if (this.isLocked) {
-      this.revealLockButton()
+      this.toggleLockButtonReveal()
       return
     }
     clearTimeout(this.singleTapTimer)

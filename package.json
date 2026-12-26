@@ -1,6 +1,6 @@
 {
   "name": "agefans",
-  "version": "1.64.0-touch.3",
+  "version": "1.64.0-touch.4",
   "description": "agefans Enhance 安卓平板触屏版：单击显隐控制条、双击播放/暂停、长按2x倍速、横滑进度、竖滑音量/模拟亮度、防误触锁屏。",
   "main": "index.user.js",
   "type": "module",
