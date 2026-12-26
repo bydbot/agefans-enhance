@@ -2,7 +2,7 @@
 // @name         agefans Enhance Touch
 // @namespace    https://github.com/bydbot/agefans-enhance
 // @icon         https://www.age.tv/favicon.ico
-// @version      1.64.0-touch.3
+// @version      1.64.0-touch.4
 // @description  agefans Enhance 安卓平板触屏版：单击显隐控制条、双击播放/暂停、长按2x倍速、横滑进度、竖滑音量/模拟亮度、防误触锁屏。
 // @author       IronKinoko (touch fork by bydbot)
 // @include      https://www.age.tv/*
@@ -4691,7 +4691,7 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 				content: `
     <table class="k-table">
       <tbody>
-      <tr><td>脚本版本</td><td>1.64.0-touch.3</td></tr>
+      <tr><td>脚本版本</td><td>1.64.0-touch.4</td></tr>
       <tr>
         <td>脚本作者</td>
         <td><a target="_blank" rel="noreferrer" href="https://github.com/IronKinoko">IronKinoko</a></td>
@@ -4817,7 +4817,7 @@ ${src}
 
 # 环境
 userAgent: ${navigator.userAgent}
-脚本版本: 1.64.0-touch.3
+脚本版本: 1.64.0-touch.4
 `;
 	//#endregion
 	//#region src/player/plugins/shortcuts/help/index.ts
@@ -6785,7 +6785,7 @@ userAgent: ${navigator.userAgent}
 	}
 	//#endregion
 	//#region src/player/plugins/touch/index.scss
-	injectStyle(".k-touch-layer {\n  position: absolute;\n  inset: 0;\n  z-index: 5;\n  touch-action: pan-y;\n  -webkit-tap-highlight-color: transparent;\n  user-select: none;\n}\n\n.k-player-fullscreen .k-touch-layer,\n#k-player-wrapper.k-player-widescreen .k-touch-layer {\n  touch-action: none;\n}\n\n.k-touch-brightness {\n  position: absolute;\n  inset: 0;\n  z-index: 12;\n  background: #000;\n  opacity: 0;\n  pointer-events: none;\n  transition: opacity 0.06s linear;\n}\n\n.k-touch-lock-btn {\n  position: absolute;\n  right: 16px;\n  top: 50%;\n  transform: translateY(-50%);\n  z-index: 25;\n  width: 44px;\n  height: 44px;\n  padding: 0;\n  border: 1px solid rgba(255, 255, 255, 0.2);\n  border-radius: 999px;\n  background: rgba(0, 0, 0, 0.55);\n  color: #fff;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  cursor: pointer;\n  opacity: 1;\n  pointer-events: auto;\n  transition: opacity 0.22s ease, transform 0.15s ease, background 0.15s ease;\n  -webkit-tap-highlight-color: transparent;\n  backdrop-filter: blur(6px);\n}\n.k-touch-lock-btn svg {\n  width: 22px;\n  height: 22px;\n  display: block;\n}\n.k-touch-lock-btn:active {\n  transform: translateY(-50%) scale(0.92);\n  background: rgba(0, 0, 0, 0.78);\n}\n\n.plyr--hide-controls .k-touch-lock-btn {\n  opacity: 0;\n  pointer-events: none;\n}\n\n.k-touch-locked .plyr__controls,\n.k-touch-locked #k-player-header,\n.k-touch-locked .k-player-progress,\n.k-touch-locked .plyr__control--overlaid {\n  opacity: 0 !important;\n  pointer-events: none !important;\n}\n.k-touch-locked .k-touch-lock-btn {\n  border-color: var(--k-player-primary-color, #00b3ff);\n  color: var(--k-player-primary-color, #00b3ff);\n  opacity: 0;\n  pointer-events: none;\n}\n.k-touch-locked.k-touch-lock-reveal .k-touch-lock-btn {\n  opacity: 1;\n  pointer-events: auto;\n}\n\n.k-touch-hud {\n  position: absolute;\n  left: 50%;\n  top: 50%;\n  transform: translate(-50%, -50%);\n  z-index: 30;\n  min-width: 132px;\n  padding: 12px 18px;\n  border-radius: 12px;\n  background: rgba(0, 0, 0, 0.72);\n  color: #fff;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 8px;\n  pointer-events: none;\n  opacity: 0;\n  transition: opacity 0.15s ease;\n  backdrop-filter: blur(8px);\n}\n.k-touch-hud.is-visible {\n  opacity: 1;\n}\n.k-touch-hud.is-top {\n  top: 22px;\n  transform: translateX(-50%);\n  min-width: 0;\n  padding: 8px 16px;\n  flex-direction: row;\n  gap: 8px;\n  font-size: 14px;\n  font-weight: 600;\n}\n.k-touch-hud-icon {\n  width: 24px;\n  height: 24px;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  color: #fff;\n}\n.k-touch-hud-icon svg {\n  width: 22px;\n  height: 22px;\n}\n.k-touch-hud-text {\n  font-size: 15px;\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n  white-space: nowrap;\n}\n.k-touch-hud-sub {\n  font-size: 12px;\n  color: rgba(255, 255, 255, 0.78);\n  font-variant-numeric: tabular-nums;\n  white-space: nowrap;\n}\n.k-touch-hud-bar {\n  width: 112px;\n  height: 4px;\n  border-radius: 999px;\n  background: rgba(255, 255, 255, 0.28);\n  overflow: hidden;\n}\n.k-touch-hud-bar-fill {\n  height: 100%;\n  border-radius: 999px;\n  background: var(--k-player-primary-color, #00b3ff);\n}\n\n.k-touch-speed-dot {\n  width: 8px;\n  height: 8px;\n  border-radius: 999px;\n  background: var(--k-player-primary-color, #00b3ff);\n  animation: k-touch-pulse 0.9s ease-in-out infinite;\n}\n\n@keyframes k-touch-pulse {\n  0%, 100% {\n    opacity: 1;\n    transform: scale(1);\n  }\n  50% {\n    opacity: 0.45;\n    transform: scale(0.8);\n  }\n}");
+	injectStyle(".k-touch-layer {\n  position: absolute;\n  inset: 0;\n  z-index: 5;\n  touch-action: pan-y;\n  -webkit-tap-highlight-color: transparent;\n  user-select: none;\n}\n\n.k-player-fullscreen .k-touch-layer,\n#k-player-wrapper.k-player-widescreen .k-touch-layer {\n  touch-action: none;\n}\n\n.k-touch-brightness {\n  position: absolute;\n  inset: 0;\n  z-index: 12;\n  background: #000;\n  opacity: 0;\n  pointer-events: none;\n  transition: opacity 0.06s linear;\n}\n\n.k-touch-lock-btn {\n  position: absolute;\n  right: 20px;\n  top: 50%;\n  transform: translateY(-50%);\n  z-index: 25;\n  width: 56px;\n  height: 56px;\n  padding: 0;\n  border: 1.5px solid rgba(255, 255, 255, 0.24);\n  border-radius: 999px;\n  background: rgba(0, 0, 0, 0.58);\n  color: #fff;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  cursor: pointer;\n  opacity: 1;\n  pointer-events: auto;\n  transition: opacity 0.22s ease, transform 0.15s ease, background 0.15s ease;\n  -webkit-tap-highlight-color: transparent;\n  backdrop-filter: blur(6px);\n}\n.k-touch-lock-btn svg {\n  width: 28px;\n  height: 28px;\n  display: block;\n}\n.k-touch-lock-btn:active {\n  transform: translateY(-50%) scale(0.92);\n  background: rgba(0, 0, 0, 0.78);\n}\n\n.plyr--hide-controls .k-touch-lock-btn {\n  opacity: 0;\n  pointer-events: none;\n}\n\n.k-touch-locked .plyr__controls,\n.k-touch-locked #k-player-header,\n.k-touch-locked .k-player-progress,\n.k-touch-locked .plyr__control--overlaid {\n  opacity: 0 !important;\n  pointer-events: none !important;\n}\n.k-touch-locked .k-touch-lock-btn {\n  border-color: var(--k-player-primary-color, #00b3ff);\n  color: var(--k-player-primary-color, #00b3ff);\n  opacity: 0;\n  pointer-events: none;\n}\n.k-touch-locked.k-touch-lock-reveal .k-touch-lock-btn {\n  opacity: 1;\n  pointer-events: auto;\n}\n\n.k-touch-hud {\n  position: absolute;\n  left: 50%;\n  top: 50%;\n  transform: translate(-50%, -50%);\n  z-index: 30;\n  min-width: 132px;\n  padding: 12px 18px;\n  border-radius: 12px;\n  background: rgba(0, 0, 0, 0.72);\n  color: #fff;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 8px;\n  pointer-events: none;\n  opacity: 0;\n  transition: opacity 0.15s ease;\n  backdrop-filter: blur(8px);\n}\n.k-touch-hud.is-visible {\n  opacity: 1;\n}\n.k-touch-hud.is-top {\n  top: 22px;\n  transform: translateX(-50%);\n  min-width: 0;\n  padding: 8px 16px;\n  flex-direction: row;\n  gap: 8px;\n  font-size: 14px;\n  font-weight: 600;\n}\n.k-touch-hud-icon {\n  width: 24px;\n  height: 24px;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  color: #fff;\n}\n.k-touch-hud-icon svg {\n  width: 22px;\n  height: 22px;\n}\n.k-touch-hud-text {\n  font-size: 15px;\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n  white-space: nowrap;\n}\n.k-touch-hud-sub {\n  font-size: 12px;\n  color: rgba(255, 255, 255, 0.78);\n  font-variant-numeric: tabular-nums;\n  white-space: nowrap;\n}\n.k-touch-hud-bar {\n  width: 112px;\n  height: 4px;\n  border-radius: 999px;\n  background: rgba(255, 255, 255, 0.28);\n  overflow: hidden;\n}\n.k-touch-hud-bar-fill {\n  height: 100%;\n  border-radius: 999px;\n  background: var(--k-player-primary-color, #00b3ff);\n}\n\n.k-touch-speed-dot {\n  width: 8px;\n  height: 8px;\n  border-radius: 999px;\n  background: var(--k-player-primary-color, #00b3ff);\n  animation: k-touch-pulse 0.9s ease-in-out infinite;\n}\n\n@keyframes k-touch-pulse {\n  0%, 100% {\n    opacity: 1;\n    transform: scale(1);\n  }\n  50% {\n    opacity: 0.45;\n    transform: scale(0.8);\n  }\n}");
 	//#endregion
 	//#region src/player/plugins/touch/index.ts
 	const LONG_PRESS_MS = 450;
@@ -6946,7 +6946,7 @@ userAgent: ${navigator.userAgent}
 				const dy = touch ? touch.clientY - this.startY : 0;
 				if (Math.hypot(dx, dy) >= MOVE_THRESHOLD) return;
 				if (this.isLocked) {
-					this.revealLockButton();
+					this.toggleLockButtonReveal();
 					return;
 				}
 				const now = Date.now();
@@ -6973,7 +6973,7 @@ userAgent: ${navigator.userAgent}
 			_defineProperty(this, "onMouseClick", () => {
 				if (Date.now() - this.lastTouchEndTime < GHOST_CLICK_MS) return;
 				if (this.isLocked) {
-					this.revealLockButton();
+					this.toggleLockButtonReveal();
 					return;
 				}
 				clearTimeout(this.singleTapTimer);
@@ -7069,6 +7069,14 @@ userAgent: ${navigator.userAgent}
 			this.lockRevealTimer = window.setTimeout(() => {
 				container.classList.remove("k-touch-lock-reveal");
 			}, LOCK_REVEAL_MS);
+		}
+		hideLockButton() {
+			clearTimeout(this.lockRevealTimer);
+			this.player.$videoWrapper[0].classList.remove("k-touch-lock-reveal");
+		}
+		toggleLockButtonReveal() {
+			if (this.player.$videoWrapper[0].classList.contains("k-touch-lock-reveal")) this.hideLockButton();
+			else this.revealLockButton();
 		}
 		cancelActiveGesture() {
 			clearTimeout(this.longPressTimer);
