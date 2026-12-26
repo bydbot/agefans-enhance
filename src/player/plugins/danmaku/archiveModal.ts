@@ -82,6 +82,7 @@ export function createArchiveModal(player: KPlayer) {
     const $status = $root.find('[data-id="status"]')
     const $stats = $root.find('[data-id="cache-stats"]')
     const $toggleToken = $root.find('[data-id="toggle-token"]')
+    const $saveBtn = $root.find<HTMLButtonElement>('[data-id="save-settings"]')
 
     $localEnabled.prop('checked', settings.localCacheEnabled)
     $r2Enabled.prop('checked', settings.r2Enabled)
@@ -89,6 +90,15 @@ export function createArchiveModal(player: KPlayer) {
     $r2Token.val(settings.r2Token)
     $r2Gzip.prop('checked', settings.r2Gzip)
     $r2Cooldown.val(String(settings.r2CooldownHours))
+
+    const makeCredKey = (url: string, token: string) =>
+      `${url.trim().replace(/\/+$/, '')}\n${token.trim()}`
+
+    // 仅记录已通过「测试连接」验证的那组地址与 Token（已启用且已保存的沿用，改任一字符即失效）
+    let verifiedCredKey =
+      settings.r2Enabled && settings.r2Url && settings.r2Token
+        ? makeCredKey(settings.r2Url, settings.r2Token)
+        : ''
 
     const setStatus = (text: string, type: 'info' | 'ok' | 'err' = 'info') => {
       $status.text(text).attr('data-type', type)
@@ -102,6 +112,32 @@ export function createArchiveModal(player: KPlayer) {
       r2Gzip: Boolean($r2Gzip.prop('checked')),
       r2CooldownHours: Math.max(0, Number($r2Cooldown.val() || 0)),
     })
+
+    const isCurrentVerified = (form = readForm()) =>
+      Boolean(
+        form.r2Url &&
+          form.r2Token &&
+          makeCredKey(form.r2Url, form.r2Token) === verifiedCredKey
+      )
+
+    const updateSaveState = (showHint = false) => {
+      const form = readForm()
+      const blocked = form.r2Enabled && !isCurrentVerified(form)
+      $saveBtn.prop('disabled', blocked)
+      if (showHint) {
+        if (blocked) {
+          setStatus('请先通过「测试连接」验证当前地址和 Token 后再保存', 'info')
+        } else {
+          setStatus('', 'info')
+        }
+      }
+    }
+
+    updateSaveState(false)
+
+    $r2Url.on('input', () => updateSaveState(true))
+    $r2Token.on('input', () => updateSaveState(true))
+    $r2Enabled.on('change', () => updateSaveState(true))
 
     const refreshStats = async () => {
       const stats = await getLocalCacheStats()
@@ -126,11 +162,22 @@ export function createArchiveModal(player: KPlayer) {
 
     $root.find('[data-id="test-conn"]').on('click', async (e) => {
       const btn = e.currentTarget as HTMLButtonElement
+      const snapshot = readForm()
       btn.disabled = true
       setStatus('正在测试连接...', 'info')
-      const res = await testR2Connection(readForm())
+      const res = await testR2Connection(snapshot)
       btn.disabled = false
-      setStatus(res.message, res.ok ? 'ok' : 'err')
+      if (res.ok) {
+        verifiedCredKey = makeCredKey(snapshot.r2Url, snapshot.r2Token)
+        updateSaveState(false)
+        setStatus(`${res.message}（可点击保存）`, 'ok')
+      } else {
+        if (makeCredKey(snapshot.r2Url, snapshot.r2Token) === verifiedCredKey) {
+          verifiedCredKey = ''
+        }
+        updateSaveState(false)
+        setStatus(res.message, 'err')
+      }
     })
 
     $root.find('[data-id="upload-now"]').on('click', async (e) => {
@@ -150,8 +197,13 @@ export function createArchiveModal(player: KPlayer) {
       setStatus(res.message, res.ok ? 'ok' : 'err')
     })
 
-    $root.find('[data-id="save-settings"]').on('click', () => {
-      saveArchiveSettings(readForm())
+    $saveBtn.on('click', () => {
+      const form = readForm()
+      if (form.r2Enabled && !isCurrentVerified(form)) {
+        updateSaveState(true)
+        return
+      }
+      saveArchiveSettings(form)
       setStatus('设置已保存', 'ok')
     })
 

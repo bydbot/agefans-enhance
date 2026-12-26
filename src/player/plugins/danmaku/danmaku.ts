@@ -253,6 +253,12 @@ class DanmakuPlugin {
     return ret
   }
 
+  // 左下角弹出提示并写日志，但不覆盖搜索面板里的 #tips
+  notifyArchive = (message: string, duration = 3500, detail?: any) => {
+    this.player.message.info(message, duration)
+    this.log(message, detail)
+  }
+
   loadEpisode = async (episodeId: string) => {
     this.stop()
     const animeId = String(this.elements.$animes.val() || '')
@@ -279,15 +285,6 @@ class DanmakuPlugin {
 
       if (archiveSettings.localCacheEnabled) {
         saveLocalEpisodeCache(envelope).catch(() => {})
-      }
-      if (archiveSettings.r2Enabled) {
-        uploadEpisodeToR2(envelope, { settings: archiveSettings })
-          .then((res) => {
-            if (!res.skipped) this.log(res.message, res)
-          })
-          .catch((err) => {
-            this.log('R2 归档异常', String(err))
-          })
       }
     } catch (error: any) {
       console.error(error)
@@ -321,9 +318,36 @@ class DanmakuPlugin {
           envelope.fetchedAt
         )}）`
       )
-    } else {
-      this.messageLog(`已加载 ${this.state.comments.length} 条弹幕`)
+      return
     }
+
+    this.messageLog(`已加载 ${this.state.comments.length} 条弹幕`)
+
+    if (!envelope) return
+    if (!archiveSettings.r2Enabled) {
+      if (!archiveSettings.r2Url || !archiveSettings.r2Token) {
+        this.notifyArchive('R2 归档未配置，可在「缓存与归档」中设置')
+      } else {
+        this.notifyArchive('R2 归档未启用')
+      }
+      return
+    }
+    if (!archiveSettings.r2Url || !archiveSettings.r2Token) {
+      this.notifyArchive('R2 归档配置不完整（缺少地址或 Token）', 4000)
+      return
+    }
+
+    uploadEpisodeToR2(envelope, { settings: archiveSettings })
+      .then((res) => {
+        if (res.skipped) {
+          this.notifyArchive('R2 归档：冷却期内跳过', 2500, res)
+        } else {
+          this.notifyArchive(res.message, res.ok ? 3500 : 4500, res)
+        }
+      })
+      .catch((err) => {
+        this.notifyArchive(`R2 归档异常：${String(err)}`, 4500)
+      })
   }
 
   setAnimes = (animes: Anime[]) => {
