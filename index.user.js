@@ -2,7 +2,7 @@
 // @name         agefans Enhance Touch
 // @namespace    https://github.com/bydbot/agefans-enhance
 // @icon         https://www.age.tv/favicon.ico
-// @version      1.64.0-touch.2
+// @version      1.64.0-touch.3
 // @description  agefans Enhance 安卓平板触屏版：单击显隐控制条、双击播放/暂停、长按2x倍速、横滑进度、竖滑音量/模拟亮度、防误触锁屏。
 // @author       IronKinoko (touch fork by bydbot)
 // @include      https://www.age.tv/*
@@ -4691,7 +4691,7 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 				content: `
     <table class="k-table">
       <tbody>
-      <tr><td>脚本版本</td><td>1.64.0-touch.2</td></tr>
+      <tr><td>脚本版本</td><td>1.64.0-touch.3</td></tr>
       <tr>
         <td>脚本作者</td>
         <td><a target="_blank" rel="noreferrer" href="https://github.com/IronKinoko">IronKinoko</a></td>
@@ -4817,7 +4817,7 @@ ${src}
 
 # 环境
 userAgent: ${navigator.userAgent}
-脚本版本: 1.64.0-touch.2
+脚本版本: 1.64.0-touch.3
 `;
 	//#endregion
 	//#region src/player/plugins/shortcuts/help/index.ts
@@ -5536,12 +5536,15 @@ userAgent: ${navigator.userAgent}
 			const $status = $root.find("[data-id=\"status\"]");
 			const $stats = $root.find("[data-id=\"cache-stats\"]");
 			const $toggleToken = $root.find("[data-id=\"toggle-token\"]");
+			const $saveBtn = $root.find("[data-id=\"save-settings\"]");
 			$localEnabled.prop("checked", settings.localCacheEnabled);
 			$r2Enabled.prop("checked", settings.r2Enabled);
 			$r2Url.val(settings.r2Url);
 			$r2Token.val(settings.r2Token);
 			$r2Gzip.prop("checked", settings.r2Gzip);
 			$r2Cooldown.val(String(settings.r2CooldownHours));
+			const makeCredKey = (url, token) => `${url.trim().replace(/\/+$/, "")}\n${token.trim()}`;
+			let verifiedCredKey = settings.r2Enabled && settings.r2Url && settings.r2Token ? makeCredKey(settings.r2Url, settings.r2Token) : "";
 			const setStatus = (text, type = "info") => {
 				$status.text(text).attr("data-type", type);
 			};
@@ -5553,6 +5556,18 @@ userAgent: ${navigator.userAgent}
 				r2Gzip: Boolean($r2Gzip.prop("checked")),
 				r2CooldownHours: Math.max(0, Number($r2Cooldown.val() || 0))
 			});
+			const isCurrentVerified = (form = readForm()) => Boolean(form.r2Url && form.r2Token && makeCredKey(form.r2Url, form.r2Token) === verifiedCredKey);
+			const updateSaveState = (showHint = false) => {
+				const form = readForm();
+				const blocked = form.r2Enabled && !isCurrentVerified(form);
+				$saveBtn.prop("disabled", blocked);
+				if (showHint) if (blocked) setStatus("请先通过「测试连接」验证当前地址和 Token 后再保存", "info");
+				else setStatus("", "info");
+			};
+			updateSaveState(false);
+			$r2Url.on("input", () => updateSaveState(true));
+			$r2Token.on("input", () => updateSaveState(true));
+			$r2Enabled.on("change", () => updateSaveState(true));
 			const refreshStats = async () => {
 				const stats = await getLocalCacheStats();
 				const latest = stats.latestFetchedAt ? ` · 最近 ${formatLocalTime(stats.latestFetchedAt)}` : "";
@@ -5571,11 +5586,20 @@ userAgent: ${navigator.userAgent}
 			});
 			$root.find("[data-id=\"test-conn\"]").on("click", async (e) => {
 				const btn = e.currentTarget;
+				const snapshot = readForm();
 				btn.disabled = true;
 				setStatus("正在测试连接...", "info");
-				const res = await testR2Connection(readForm());
+				const res = await testR2Connection(snapshot);
 				btn.disabled = false;
-				setStatus(res.message, res.ok ? "ok" : "err");
+				if (res.ok) {
+					verifiedCredKey = makeCredKey(snapshot.r2Url, snapshot.r2Token);
+					updateSaveState(false);
+					setStatus(`${res.message}（可点击保存）`, "ok");
+				} else {
+					if (makeCredKey(snapshot.r2Url, snapshot.r2Token) === verifiedCredKey) verifiedCredKey = "";
+					updateSaveState(false);
+					setStatus(res.message, "err");
+				}
 			});
 			$root.find("[data-id=\"upload-now\"]").on("click", async (e) => {
 				var _player$danmaku2;
@@ -5594,8 +5618,13 @@ userAgent: ${navigator.userAgent}
 				btn.disabled = false;
 				setStatus(res.message, res.ok ? "ok" : "err");
 			});
-			$root.find("[data-id=\"save-settings\"]").on("click", () => {
-				saveArchiveSettings(readForm());
+			$saveBtn.on("click", () => {
+				const form = readForm();
+				if (form.r2Enabled && !isCurrentVerified(form)) {
+					updateSaveState(true);
+					return;
+				}
+				saveArchiveSettings(form);
 				setStatus("设置已保存", "ok");
 			});
 			modal({
@@ -6128,6 +6157,10 @@ userAgent: ${navigator.userAgent}
 				}
 				return ret;
 			});
+			_defineProperty(this, "notifyArchive", (message, duration = 3500, detail) => {
+				this.player.message.info(message, duration);
+				this.log(message, detail);
+			});
 			_defineProperty(this, "loadEpisode", async (episodeId) => {
 				_this.stop();
 				const animeId = String(_this.elements.$animes.val() || "");
@@ -6156,11 +6189,6 @@ userAgent: ${navigator.userAgent}
 					_this.state.comments = parseRawComments(rawComments);
 					_this.state.currentEnvelope = envelope;
 					if (archiveSettings.localCacheEnabled) saveLocalEpisodeCache(envelope).catch(() => {});
-					if (archiveSettings.r2Enabled) uploadEpisodeToR2(envelope, { settings: archiveSettings }).then((res) => {
-						if (!res.skipped) _this.log(res.message, res);
-					}).catch((err) => {
-						_this.log("R2 归档异常", String(err));
-					});
 				} catch (error) {
 					console.error(error);
 					if (archiveSettings.localCacheEnabled) {
@@ -6183,8 +6211,27 @@ userAgent: ${navigator.userAgent}
 				_this.player.message.destroy();
 				_this.messageLog(`番剧：${animeTitle}`);
 				_this.messageLog(`章节：${episodeTitle}`);
-				if (fromFallback && envelope) _this.messageLog(`上游异常，已用本地兜底（${_this.state.comments.length} 条，拉取于 ${formatLocalTime(envelope.fetchedAt)}）`);
-				else _this.messageLog(`已加载 ${_this.state.comments.length} 条弹幕`);
+				if (fromFallback && envelope) {
+					_this.messageLog(`上游异常，已用本地兜底（${_this.state.comments.length} 条，拉取于 ${formatLocalTime(envelope.fetchedAt)}）`);
+					return;
+				}
+				_this.messageLog(`已加载 ${_this.state.comments.length} 条弹幕`);
+				if (!envelope) return;
+				if (!archiveSettings.r2Enabled) {
+					if (!archiveSettings.r2Url || !archiveSettings.r2Token) _this.notifyArchive("R2 归档未配置，可在「缓存与归档」中设置");
+					else _this.notifyArchive("R2 归档未启用");
+					return;
+				}
+				if (!archiveSettings.r2Url || !archiveSettings.r2Token) {
+					_this.notifyArchive("R2 归档配置不完整（缺少地址或 Token）", 4e3);
+					return;
+				}
+				uploadEpisodeToR2(envelope, { settings: archiveSettings }).then((res) => {
+					if (res.skipped) _this.notifyArchive("R2 归档：冷却期内跳过", 2500, res);
+					else _this.notifyArchive(res.message, res.ok ? 3500 : 4500, res);
+				}).catch((err) => {
+					_this.notifyArchive(`R2 归档异常：${String(err)}`, 4500);
+				});
 			});
 			_defineProperty(this, "setAnimes", (animes) => {
 				this.state.animes = animes;
