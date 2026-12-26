@@ -31,6 +31,9 @@ export class DanmakuElements {
           <span>弹幕列表</span><small data-id="count"></small>
         </span>
       </label>
+      <label>
+        <span class="open-danmaku-archive">缓存与归档</span>
+      </label>
       
       <span class="specific-thanks">弹幕服务由 弹弹play 提供</span>
     </div>`,

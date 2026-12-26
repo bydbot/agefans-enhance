@@ -38,6 +38,7 @@
 // @grant        GM_xmlhttpRequest
 // @grant        GM_registerMenuCommand
 // @connect      agefans-ddp-danmaku.plana.love
+// @connect      danmaku.225421520.xyz
 // @license      MIT
 // @downloadURL  https://raw.githubusercontent.com/bydbot/agefans-enhance/touch-dist/index.user.js
 // @updateURL    https://raw.githubusercontent.com/bydbot/agefans-enhance/touch-dist/index.user.js
@@ -46,7 +47,7 @@
 /**
  * 权限声明:
  * 1. GM_xmlhttpRequest
- *    脚本会请求有限的网络权限。仅用于访问弹幕查询功能需要链接到的 agefans-ddp-danmaku.plana.love 域名（自建缓存代理）
+ *    脚本会请求有限的网络权限。仅用于访问弹幕查询功能需要链接到的 agefans-ddp-danmaku.plana.love 域名（自建缓存代理），以及用户手动启用时用于私有归档上传的 danmaku.225421520.xyz
  *    你可以从 脚本编辑/设置/XHR安全 中管理网络权限
  *
  * 2. GM_getValue, GM_setValue

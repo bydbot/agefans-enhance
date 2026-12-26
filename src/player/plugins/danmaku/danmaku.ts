@@ -2,7 +2,21 @@ import Danmaku from '@ironkinoko/danmaku'
 import { VideoInfo } from '../../context'
 import { KPlayer } from '../../Kplayer'
 import { Shortcuts } from '../shortcuts'
-import { getComments, queryAnimes, queryEpisodes } from './apis'
+import {
+  fetchRawEpisodeComments,
+  parseRawComments,
+  queryAnimes,
+  queryEpisodes,
+} from './apis'
+import {
+  EpisodeArchiveEnvelope,
+  formatLocalTime,
+  getArchiveSettings,
+  getLocalEpisodeCache,
+  saveLocalEpisodeCache,
+  uploadEpisodeToR2,
+} from './archive'
+import { createArchiveModal } from './archiveModal'
 import { createDanmakuList } from './danmakuList'
 import { createFilter } from './filter'
 import { DanmakuElements } from './html'
@@ -71,6 +85,7 @@ class DanmakuPlugin {
     animes: Anime[]
     episodes: Episode[]
     comments: Comment[]
+    currentEnvelope?: EpisodeArchiveEnvelope
     videoInfo: VideoInfo
     syncDiff: number
   }
@@ -240,23 +255,75 @@ class DanmakuPlugin {
 
   loadEpisode = async (episodeId: string) => {
     this.stop()
+    const animeId = String(this.elements.$animes.val() || '')
+    const animeTitle = this.elements.$animes.find(':selected').text()
+    const episodeTitle = this.elements.$episodes.find(':selected').text()
+    const archiveSettings = getArchiveSettings()
+
+    let envelope: EpisodeArchiveEnvelope | undefined
+    let fromFallback = false
+
     try {
-      this.state.comments = await getComments(episodeId)
+      const rawComments = await fetchRawEpisodeComments(episodeId)
+      envelope = {
+        v: 1,
+        fetchedAt: new Date().toISOString(),
+        origin: 'ddp-worker',
+        anime: { id: animeId, title: animeTitle },
+        episode: { id: String(episodeId), title: episodeTitle },
+        count: rawComments.length,
+        comments: rawComments,
+      }
+      this.state.comments = parseRawComments(rawComments)
+      this.state.currentEnvelope = envelope
+
+      if (archiveSettings.localCacheEnabled) {
+        saveLocalEpisodeCache(envelope).catch(() => {})
+      }
+      if (archiveSettings.r2Enabled) {
+        uploadEpisodeToR2(envelope, { settings: archiveSettings })
+          .then((res) => {
+            if (!res.skipped) this.log(res.message, res)
+          })
+          .catch((err) => {
+            this.log('R2 归档异常', String(err))
+          })
+      }
     } catch (error: any) {
       console.error(error)
-      this.messageLog('弹幕服务异常，' + error.message, {
-        detail: error.toString(),
-      })
-      return
+      if (archiveSettings.localCacheEnabled) {
+        const cached = await getLocalEpisodeCache(episodeId)
+        if (cached) {
+          envelope = cached
+          fromFallback = true
+          this.state.comments = parseRawComments(cached.comments)
+          this.state.currentEnvelope = cached
+        }
+      }
+      if (!fromFallback) {
+        this.messageLog('弹幕服务异常，' + error.message, {
+          detail: error.toString(),
+        })
+        return
+      }
     }
+
     this.state.syncDiff = 0
     this.state.state = RunState.getComments
     this.start()
 
     this.player.message.destroy()
-    this.messageLog(`番剧：${this.elements.$animes.find(':selected').text()}`)
-    this.messageLog(`章节：${this.elements.$episodes.find(':selected').text()}`)
-    this.messageLog(`已加载 ${this.state.comments.length} 条弹幕`)
+    this.messageLog(`番剧：${animeTitle}`)
+    this.messageLog(`章节：${episodeTitle}`)
+    if (fromFallback && envelope) {
+      this.messageLog(
+        `上游异常，已用本地兜底（${this.state.comments.length} 条，拉取于 ${formatLocalTime(
+          envelope.fetchedAt
+        )}）`
+      )
+    } else {
+      this.messageLog(`已加载 ${this.state.comments.length} 条弹幕`)
+    }
   }
 
   setAnimes = (animes: Anime[]) => {
@@ -605,6 +672,8 @@ class DanmakuPlugin {
     createFilter(this.player)
 
     createDanmakuList(this.player)
+
+    createArchiveModal(this.player)
 
     this.injectDanmakuDropEvent()
   }
