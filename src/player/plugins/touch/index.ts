@@ -9,7 +9,13 @@ declare module '../../Kplayer' {
   }
 }
 
-type GestureMode = 'pending' | 'seek' | 'volume' | 'brightness' | 'longpress'
+type GestureMode =
+  | 'pending'
+  | 'seek'
+  | 'volume'
+  | 'brightness'
+  | 'longpress'
+  | 'pinch'
 
 const LONG_PRESS_MS = 450
 const DOUBLE_TAP_MS = 280
@@ -19,6 +25,10 @@ const DOUBLE_TAP_DISTANCE = 36
 const TEMP_SPEED = 2
 const BRIGHTNESS_MIN = 0.2
 const GHOST_CLICK_MS = 600
+const PINCH_MIN_START_DISTANCE = 40
+const PINCH_EXIT_SCALE = 0.75
+const PINCH_EXIT_MIN_DELTA = 45
+const PINCH_HUD_MIN_DELTA = 12
 
 const ICON_LOCK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`
 const ICON_UNLOCK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.8-1"/></svg>`
@@ -26,6 +36,7 @@ const ICON_VOLUME = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 const ICON_MUTE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`
 const ICON_SUN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`
 const ICON_SEEK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg>`
+const ICON_EXIT_FULLSCREEN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`
 
 export class TouchController {
   private layer: HTMLDivElement
@@ -44,6 +55,8 @@ export class TouchController {
   private startVideoTime = 0
   private pendingSeekTime: number | null = null
   private prevSpeed: number | null = null
+  private pinchStartDistance = 0
+  private pinchReadyToExit = false
 
   private longPressTimer?: number
   private singleTapTimer?: number
@@ -88,6 +101,25 @@ export class TouchController {
       this.player.isWideScreen ||
       this.player.$videoWrapper.hasClass('k-player-fullscreen')
     )
+  }
+
+  private getTouchDistance(t1: Touch, t2: Touch) {
+    return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY)
+  }
+
+  private exitExpanded() {
+    const isFullscreen =
+      this.player.plyr.fullscreen.active ||
+      this.player.$videoWrapper.hasClass('k-player-fullscreen')
+    if (isFullscreen) {
+      try {
+        this.player.plyr.fullscreen.exit()
+      } catch (error) {}
+      return
+    }
+    if (this.player.isWideScreen) {
+      this.player.toggleWidescreen(false)
+    }
   }
 
   private listen<K extends keyof HTMLElementEventMap>(
@@ -199,6 +231,20 @@ export class TouchController {
   }
 
   private onTouchStart = (e: TouchEvent) => {
+    if (e.touches.length === 2) {
+      this.cancelActiveGesture()
+      clearTimeout(this.singleTapTimer)
+      if (!this.isLocked && this.isExpanded()) {
+        this.mode = 'pinch'
+        this.pinchStartDistance = this.getTouchDistance(
+          e.touches[0],
+          e.touches[1]
+        )
+        this.pinchReadyToExit = false
+      }
+      return
+    }
+
     if (e.touches.length !== 1) {
       this.cancelActiveGesture()
       return
@@ -230,7 +276,43 @@ export class TouchController {
   }
 
   private onTouchMove = (e: TouchEvent) => {
-    if (!this.mode || e.touches.length !== 1) return
+    if (!this.mode) return
+
+    if (this.mode === 'pinch') {
+      if (e.touches.length !== 2) return
+      if (!this.isExpanded() || this.isLocked) {
+        this.cancelActiveGesture()
+        return
+      }
+      e.preventDefault()
+
+      const dist = this.getTouchDistance(e.touches[0], e.touches[1])
+      if (this.pinchStartDistance < PINCH_MIN_START_DISTANCE) {
+        this.pinchStartDistance = dist
+        return
+      }
+
+      const targetDist = Math.min(
+        this.pinchStartDistance * PINCH_EXIT_SCALE,
+        this.pinchStartDistance - PINCH_EXIT_MIN_DELTA
+      )
+      const shrinkPx = this.pinchStartDistance - dist
+      const requiredShrink = Math.max(1, this.pinchStartDistance - targetDist)
+      const ready = shrinkPx >= requiredShrink
+      this.pinchReadyToExit = ready
+
+      if (ready) {
+        this.showMeterHud(ICON_EXIT_FULLSCREEN, '松开退出全屏', 100)
+      } else if (shrinkPx >= PINCH_HUD_MIN_DELTA) {
+        const pct = Math.round(clamp((shrinkPx / requiredShrink) * 100, 0, 100))
+        this.showMeterHud(ICON_EXIT_FULLSCREEN, '继续捏合退出全屏', pct)
+      } else {
+        this.hideHud()
+      }
+      return
+    }
+
+    if (e.touches.length !== 1) return
 
     if (this.isLocked) {
       if (this.isExpanded()) e.preventDefault()
@@ -322,6 +404,18 @@ export class TouchController {
 
     if (!currentMode) return
 
+    if (currentMode === 'pinch') {
+      const shouldExit =
+        this.pinchReadyToExit && !this.isLocked && this.isExpanded()
+      this.pinchStartDistance = 0
+      this.pinchReadyToExit = false
+      this.hideHud()
+      if (shouldExit) {
+        this.exitExpanded()
+      }
+      return
+    }
+
     if (currentMode === 'longpress') {
       this.restoreTempSpeed()
       this.hideHud()
@@ -385,6 +479,8 @@ export class TouchController {
   private cancelActiveGesture() {
     clearTimeout(this.longPressTimer)
     this.pendingSeekTime = null
+    this.pinchStartDistance = 0
+    this.pinchReadyToExit = false
     if (this.mode === 'longpress') {
       this.restoreTempSpeed()
     }
