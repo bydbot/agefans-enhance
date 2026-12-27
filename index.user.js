@@ -2,7 +2,7 @@
 // @name         agefans Enhance Touch
 // @namespace    https://github.com/bydbot/agefans-enhance
 // @icon         https://www.age.tv/favicon.ico
-// @version      1.64.0-touch.5
+// @version      1.64.0-touch.6
 // @description  agefans Enhance 安卓平板触屏版：单击显隐控制条、双击播放/暂停、长按2x倍速、横滑进度、竖滑音量/模拟亮度、防误触锁屏。
 // @author       IronKinoko (touch fork by bydbot)
 // @include      https://www.age.tv/*
@@ -4691,7 +4691,7 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 				content: `
     <table class="k-table">
       <tbody>
-      <tr><td>脚本版本</td><td>1.64.0-touch.5</td></tr>
+      <tr><td>脚本版本</td><td>1.64.0-touch.6</td></tr>
       <tr>
         <td>脚本作者</td>
         <td><a target="_blank" rel="noreferrer" href="https://github.com/IronKinoko">IronKinoko</a></td>
@@ -4817,7 +4817,7 @@ ${src}
 
 # 环境
 userAgent: ${navigator.userAgent}
-脚本版本: 1.64.0-touch.5
+脚本版本: 1.64.0-touch.6
 `;
 	//#endregion
 	//#region src/player/plugins/shortcuts/help/index.ts
@@ -6798,7 +6798,9 @@ userAgent: ${navigator.userAgent}
 	const GHOST_CLICK_MS = 600;
 	const PINCH_MIN_START_DISTANCE = 40;
 	const PINCH_EXIT_SCALE = .75;
+	const PINCH_ENTER_SCALE = 1.3;
 	const PINCH_EXIT_MIN_DELTA = 45;
+	const PINCH_ENTER_MIN_DELTA = 45;
 	const PINCH_HUD_MIN_DELTA = 12;
 	const ICON_LOCK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
 	const ICON_UNLOCK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.8-1"/></svg>`;
@@ -6806,6 +6808,7 @@ userAgent: ${navigator.userAgent}
 	const ICON_MUTE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
 	const ICON_SUN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
 	const ICON_SEEK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg>`;
+	const ICON_ENTER_FULLSCREEN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`;
 	const ICON_EXIT_FULLSCREEN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`;
 	var TouchController = class {
 		constructor(player) {
@@ -6825,7 +6828,8 @@ userAgent: ${navigator.userAgent}
 			_defineProperty(this, "pendingSeekTime", null);
 			_defineProperty(this, "prevSpeed", null);
 			_defineProperty(this, "pinchStartDistance", 0);
-			_defineProperty(this, "pinchReadyToExit", false);
+			_defineProperty(this, "pinchDirection", null);
+			_defineProperty(this, "pinchReady", false);
 			_defineProperty(this, "longPressTimer", void 0);
 			_defineProperty(this, "singleTapTimer", void 0);
 			_defineProperty(this, "lockRevealTimer", void 0);
@@ -6843,10 +6847,11 @@ userAgent: ${navigator.userAgent}
 				if (e.touches.length === 2) {
 					this.cancelActiveGesture();
 					clearTimeout(this.singleTapTimer);
-					if (!this.isLocked && this.isExpanded()) {
+					if (!this.isLocked) {
 						this.mode = "pinch";
+						this.pinchDirection = this.isExpanded() ? "exit" : "enter";
 						this.pinchStartDistance = this.getTouchDistance(e.touches[0], e.touches[1]);
-						this.pinchReadyToExit = false;
+						this.pinchReady = false;
 					}
 					return;
 				}
@@ -6879,7 +6884,12 @@ userAgent: ${navigator.userAgent}
 				if (!this.mode) return;
 				if (this.mode === "pinch") {
 					if (e.touches.length !== 2) return;
-					if (!this.isExpanded() || this.isLocked) {
+					const direction = this.pinchDirection;
+					if (!direction || this.isLocked) {
+						this.cancelActiveGesture();
+						return;
+					}
+					if (direction === "exit" ? !this.isExpanded() : this.isExpanded()) {
 						this.cancelActiveGesture();
 						return;
 					}
@@ -6889,15 +6899,17 @@ userAgent: ${navigator.userAgent}
 						this.pinchStartDistance = dist;
 						return;
 					}
-					const targetDist = Math.min(this.pinchStartDistance * PINCH_EXIT_SCALE, this.pinchStartDistance - PINCH_EXIT_MIN_DELTA);
-					const shrinkPx = this.pinchStartDistance - dist;
-					const requiredShrink = Math.max(1, this.pinchStartDistance - targetDist);
-					const ready = shrinkPx >= requiredShrink;
-					this.pinchReadyToExit = ready;
-					if (ready) this.showMeterHud(ICON_EXIT_FULLSCREEN, "松开退出全屏", 100);
-					else if (shrinkPx >= PINCH_HUD_MIN_DELTA) {
-						const pct = Math.round(clamp(shrinkPx / requiredShrink * 100, 0, 100));
-						this.showMeterHud(ICON_EXIT_FULLSCREEN, "继续捏合退出全屏", pct);
+					const isExit = direction === "exit";
+					const targetDist = isExit ? Math.min(this.pinchStartDistance * PINCH_EXIT_SCALE, this.pinchStartDistance - PINCH_EXIT_MIN_DELTA) : Math.max(this.pinchStartDistance * PINCH_ENTER_SCALE, this.pinchStartDistance + PINCH_ENTER_MIN_DELTA);
+					const delta = isExit ? this.pinchStartDistance - dist : dist - this.pinchStartDistance;
+					const requiredDelta = Math.max(1, isExit ? this.pinchStartDistance - targetDist : targetDist - this.pinchStartDistance);
+					const ready = delta >= requiredDelta;
+					this.pinchReady = ready;
+					const icon = isExit ? ICON_EXIT_FULLSCREEN : ICON_ENTER_FULLSCREEN;
+					if (ready) this.showMeterHud(icon, isExit ? "松开退出全屏" : "松开进入全屏", 100);
+					else if (delta >= PINCH_HUD_MIN_DELTA) {
+						const pct = Math.round(clamp(delta / requiredDelta * 100, 0, 100));
+						this.showMeterHud(icon, isExit ? "继续捏合退出全屏" : "继续张开进入全屏", pct);
 					} else this.hideHud();
 					return;
 				}
@@ -6967,11 +6979,14 @@ userAgent: ${navigator.userAgent}
 				this.mode = null;
 				if (!currentMode) return;
 				if (currentMode === "pinch") {
-					const shouldExit = this.pinchReadyToExit && !this.isLocked && this.isExpanded();
+					const direction = this.pinchDirection;
+					const shouldAct = this.pinchReady && !this.isLocked && direction != null && (direction === "exit" ? this.isExpanded() : !this.isExpanded());
 					this.pinchStartDistance = 0;
-					this.pinchReadyToExit = false;
+					this.pinchDirection = null;
+					this.pinchReady = false;
 					this.hideHud();
-					if (shouldExit) this.exitExpanded();
+					if (shouldAct) if (direction === "exit") this.exitExpanded();
+					else this.enterFullscreen();
 					return;
 				}
 				if (currentMode === "longpress") {
@@ -7060,6 +7075,11 @@ userAgent: ${navigator.userAgent}
 		getTouchDistance(t1, t2) {
 			return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
 		}
+		enterFullscreen() {
+			try {
+				this.player.plyr.fullscreen.enter();
+			} catch (error) {}
+		}
 		exitExpanded() {
 			if (this.player.plyr.fullscreen.active || this.player.$videoWrapper.hasClass("k-player-fullscreen")) {
 				try {
@@ -7144,7 +7164,8 @@ userAgent: ${navigator.userAgent}
 			clearTimeout(this.longPressTimer);
 			this.pendingSeekTime = null;
 			this.pinchStartDistance = 0;
-			this.pinchReadyToExit = false;
+			this.pinchDirection = null;
+			this.pinchReady = false;
 			if (this.mode === "longpress") this.restoreTempSpeed();
 			this.mode = null;
 			this.hideHud();
