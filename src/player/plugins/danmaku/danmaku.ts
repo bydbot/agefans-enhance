@@ -9,14 +9,13 @@ import {
   queryEpisodes,
 } from './apis'
 import {
-  EpisodeArchiveEnvelope,
+  CachedEpisode,
   formatLocalTime,
-  getArchiveSettings,
   getLocalEpisodeCache,
+  isLocalCacheEnabled,
   saveLocalEpisodeCache,
-  uploadEpisodeToR2,
 } from './archive'
-import { createArchiveModal } from './archiveModal'
+import { createCacheModal } from './archiveModal'
 import { createDanmakuList } from './danmakuList'
 import { createFilter } from './filter'
 import { DanmakuElements } from './html'
@@ -85,10 +84,11 @@ class DanmakuPlugin {
     animes: Anime[]
     episodes: Episode[]
     comments: Comment[]
-    currentEnvelope?: EpisodeArchiveEnvelope
     videoInfo: VideoInfo
     syncDiff: number
   }
+  private episodeLoad = 0
+  private loadedEpisodeId = ''
   baseDanmkuSpeed = 130
 
   constructor(player: KPlayer, videoInfo: VideoInfo) {
@@ -178,6 +178,7 @@ class DanmakuPlugin {
       const nextComments = this.adjustCommentCount(this.state.comments)
       this.elements.$openDanmakuList
         .find('[data-id="count"]')
+        .attr('data-episode-id', this.loadedEpisodeId)
         .text(`(${nextComments.length}/${this.state.comments.length})`)
       if (this.player.localConfig.showDanmaku) {
         if (!this.core) {
@@ -253,58 +254,56 @@ class DanmakuPlugin {
     return ret
   }
 
-  // 左下角弹出提示并写日志，但不覆盖搜索面板里的 #tips
-  notifyArchive = (message: string, duration = 3500, detail?: any) => {
-    this.player.message.info(message, duration)
-    this.log(message, detail)
+  private resetEpisodeLoad = () => {
+    this.episodeLoad++
+    this.loadedEpisodeId = ''
+    this.elements.$openDanmakuList
+      .find('[data-id="count"]')
+      .attr('data-episode-id', '')
+      .empty()
   }
 
   loadEpisode = async (episodeId: string) => {
     this.stop()
+    this.resetEpisodeLoad()
+    const load = this.episodeLoad
     const animeId = String(this.elements.$animes.val() || '')
     const animeTitle = this.elements.$animes.find(':selected').text()
     const episodeTitle = this.elements.$episodes.find(':selected').text()
-    const archiveSettings = getArchiveSettings()
-
-    let envelope: EpisodeArchiveEnvelope | undefined
-    let fromFallback = false
+    const cacheEnabled = isLocalCacheEnabled()
+    let fallback: CachedEpisode | undefined
 
     try {
       const rawComments = await fetchRawEpisodeComments(episodeId)
-      envelope = {
-        v: 1,
-        fetchedAt: new Date().toISOString(),
-        origin: 'ddp-worker',
-        anime: { id: animeId, title: animeTitle },
-        episode: { id: String(episodeId), title: episodeTitle },
-        count: rawComments.length,
-        comments: rawComments,
-      }
+      if (load !== this.episodeLoad) return
       this.state.comments = parseRawComments(rawComments)
-      this.state.currentEnvelope = envelope
 
-      if (archiveSettings.localCacheEnabled) {
-        saveLocalEpisodeCache(envelope).catch(() => {})
+      if (cacheEnabled) {
+        saveLocalEpisodeCache({
+          v: 1,
+          fetchedAt: new Date().toISOString(),
+          origin: 'ddp-worker',
+          anime: { id: animeId, title: animeTitle },
+          episode: { id: episodeId, title: episodeTitle },
+          count: rawComments.length,
+          comments: rawComments,
+        }).catch(() => {})
       }
     } catch (error: any) {
+      if (load !== this.episodeLoad) return
       console.error(error)
-      if (archiveSettings.localCacheEnabled) {
-        const cached = await getLocalEpisodeCache(episodeId)
-        if (cached) {
-          envelope = cached
-          fromFallback = true
-          this.state.comments = parseRawComments(cached.comments)
-          this.state.currentEnvelope = cached
-        }
-      }
-      if (!fromFallback) {
+      if (cacheEnabled) fallback = await getLocalEpisodeCache(episodeId)
+      if (load !== this.episodeLoad) return
+      if (!fallback) {
         this.messageLog('弹幕服务异常，' + error.message, {
           detail: error.toString(),
         })
         return
       }
+      this.state.comments = parseRawComments(fallback.comments)
     }
 
+    this.loadedEpisodeId = episodeId
     this.state.syncDiff = 0
     this.state.state = RunState.getComments
     this.start()
@@ -312,42 +311,16 @@ class DanmakuPlugin {
     this.player.message.destroy()
     this.messageLog(`番剧：${animeTitle}`)
     this.messageLog(`章节：${episodeTitle}`)
-    if (fromFallback && envelope) {
+    if (fallback) {
       this.messageLog(
-        `上游异常，已用本地兜底（${this.state.comments.length} 条，拉取于 ${formatLocalTime(
-          envelope.fetchedAt
-        )}）`
+        `上游异常，已用本地兜底（${
+          this.state.comments.length
+        } 条，拉取于 ${formatLocalTime(fallback.fetchedAt)}）`
       )
       return
     }
 
     this.messageLog(`已加载 ${this.state.comments.length} 条弹幕`)
-
-    if (!envelope) return
-    if (!archiveSettings.r2Enabled) {
-      if (!archiveSettings.r2Url || !archiveSettings.r2Token) {
-        this.notifyArchive('R2 归档未配置，可在「缓存与归档」中设置')
-      } else {
-        this.notifyArchive('R2 归档未启用')
-      }
-      return
-    }
-    if (!archiveSettings.r2Url || !archiveSettings.r2Token) {
-      this.notifyArchive('R2 归档配置不完整（缺少地址或 Token）', 4000)
-      return
-    }
-
-    uploadEpisodeToR2(envelope, { settings: archiveSettings })
-      .then((res) => {
-        if (res.skipped) {
-          this.notifyArchive('R2 归档：冷却期内跳过', 2500, res)
-        } else {
-          this.notifyArchive(res.message, res.ok ? 3500 : 4500, res)
-        }
-      })
-      .catch((err) => {
-        this.notifyArchive(`R2 归档异常：${String(err)}`, 4500)
-      })
   }
 
   setAnimes = (animes: Anime[]) => {
@@ -355,6 +328,7 @@ class DanmakuPlugin {
     renderSelectOptions(this.elements.$animes, this.state.animes)
   }
   setEpisodes = (episodes: Episode[]) => {
+    this.resetEpisodeLoad()
     this.state.episodes = episodes
     renderSelectOptions(this.elements.$episodes, this.state.episodes)
   }
@@ -521,6 +495,7 @@ class DanmakuPlugin {
         const reader = new FileReader()
         reader.onload = async () => {
           this.stop()
+          this.resetEpisodeLoad()
           this.state.comments = parsePakkuDanmakuXML(reader.result as string)
           this.state.syncDiff = 0
           this.state.state = RunState.getComments
@@ -697,7 +672,7 @@ class DanmakuPlugin {
 
     createDanmakuList(this.player)
 
-    createArchiveModal(this.player)
+    createCacheModal()
 
     this.injectDanmakuDropEvent()
   }

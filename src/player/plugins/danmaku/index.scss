@@ -84,7 +84,7 @@
     }
 
     .open-danmaku-list,
-    .open-danmaku-archive {
+    .open-danmaku-cache {
       cursor: pointer;
       transition: color 0.15s;
       &:hover,
@@ -334,7 +334,7 @@
   }
 }
 
-.k-player-danmaku-archive {
+.k-player-danmaku-cache {
   &-body {
     display: flex;
     flex-direction: column;
@@ -342,7 +342,7 @@
     font-size: 14px;
   }
 
-  .archive-section {
+  .cache-section {
     padding: 12px 14px;
     border: 1px solid var(--k-modal-line);
     border-radius: var(--k-radius-sm);
@@ -351,13 +351,13 @@
     gap: 10px;
   }
 
-  .archive-section-title {
+  .cache-section-title {
     font-weight: 600;
     font-size: 13px;
     color: var(--k-modal-ink-muted);
   }
 
-  .archive-check {
+  .cache-check {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -371,7 +371,7 @@
     }
   }
 
-  .archive-meta {
+  .cache-meta {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -380,57 +380,7 @@
     color: var(--k-modal-ink-muted);
   }
 
-  .archive-field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    > span {
-      font-size: 12px;
-      color: var(--k-modal-ink-muted);
-    }
-    .k-input {
-      width: 100%;
-      box-sizing: border-box;
-    }
-  }
-
-  .archive-token-row {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    .k-input {
-      flex: 1;
-      min-width: 0;
-    }
-  }
-
-  .archive-inline-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-
-  .archive-cooldown {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    color: var(--k-modal-ink-muted);
-    .k-input {
-      width: 72px;
-      text-align: center;
-    }
-  }
-
-  .archive-hint {
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--k-modal-ink-muted);
-  }
-
-  .archive-status {
+  .cache-status {
     min-height: 20px;
     font-size: 13px;
     line-height: 1.4;
@@ -443,14 +393,14 @@
     }
   }
 
-  .archive-actions {
+  .cache-actions {
     display: flex;
     justify-content: flex-end;
     gap: 8px;
     flex-wrap: wrap;
   }
 
-  .archive-btn {
+  .cache-btn {
     min-height: 36px;
     padding: 0 14px;
     border-radius: var(--k-radius-sm);
@@ -459,7 +409,8 @@
     font-size: 13px;
     cursor: pointer;
     white-space: nowrap;
-    transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    transition: background 0.15s ease, border-color 0.15s ease,
+      opacity 0.15s ease;
     &:hover:not(:disabled) {
       border-color: var(--k-player-primary-color);
       color: var(--k-player-primary-color);

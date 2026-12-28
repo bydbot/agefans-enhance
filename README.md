@@ -1,6 +1,6 @@
-# agefans enhance
+# agefans Enhance Touch
 
-增强网站播放功能，实现自动换集、画中画、历史记录、断点续播、弹幕等功能
+面向安卓平板等触屏设备的 agefans-enhance 分支，提供触屏手势、自动换集、画中画、历史记录、断点续播和弹幕。
 
 ## 网站适配列表
 
@@ -23,7 +23,7 @@
 
 替换播放器，实现以下功能
 
-- 弹幕
+- 弹幕与本地 IndexedDB 缓存。上游请求失败时自动读取本地缓存，可在弹幕搜索面板的「本地弹幕缓存」里开关兜底或清空缓存。
 - 画中画
 - 自动换集
 - 超多快捷键，支持自定义
@@ -34,7 +34,9 @@
 
 ## 安装
 
-可以通过 [Greasy Fork](https://greasyfork.org/scripts/424023) 或 [GitHub](https://github.com/IronKinoko/agefans-enhance/raw/gh-pages/index.user.js) 安装
+- **触屏版**　打开 [GitHub 安装链接](https://raw.githubusercontent.com/bydbot/agefans-enhance/touch-dist/index.user.js)，在 Tampermonkey 中确认安装。本地依赖就绪后运行 `pnpm run build` 可生成构建产物。
+- **原版**　可从 [Greasy Fork](https://greasyfork.org/scripts/424023) 或 [GitHub](https://github.com/IronKinoko/agefans-enhance/raw/gh-pages/index.user.js) 安装。原版和触屏版在同一站点选装其一。
+- **R2 弹幕归档（可选）**　需要上传或导出 XML 时，从 [GitHub](https://raw.githubusercontent.com/bydbot/agefans-enhance/r2-archive/agefans-r2-archive.user.js) 单独安装归档脚本。打开弹幕搜索面板的「R2 归档」设置，通过连接测试后即可启用自动上传。
 
 ## 权限声明
 
