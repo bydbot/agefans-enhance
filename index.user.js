@@ -2,7 +2,7 @@
 // @name         agefans Enhance Touch
 // @namespace    https://github.com/bydbot/agefans-enhance
 // @icon         https://www.age.tv/favicon.ico
-// @version      1.64.0-touch.6
+// @version      1.64.0-touch.7
 // @description  agefans Enhance 安卓平板触屏版：单击显隐控制条、双击播放/暂停、长按2x倍速、横滑进度、竖滑音量/模拟亮度、防误触锁屏。
 // @author       IronKinoko (touch fork by bydbot)
 // @include      https://www.age.tv/*
@@ -38,7 +38,6 @@
 // @grant        GM_xmlhttpRequest
 // @grant        GM_registerMenuCommand
 // @connect      agefans-ddp-danmaku.plana.love
-// @connect      danmaku.225421520.xyz
 // @license      MIT
 // @downloadURL  https://raw.githubusercontent.com/bydbot/agefans-enhance/touch-dist/index.user.js
 // @updateURL    https://raw.githubusercontent.com/bydbot/agefans-enhance/touch-dist/index.user.js
@@ -46,7 +45,7 @@
 /**
 * 权限声明:
 * 1. GM_xmlhttpRequest
-*    脚本会请求有限的网络权限。仅用于访问弹幕查询功能需要链接到的 agefans-ddp-danmaku.plana.love 域名（自建缓存代理），以及用户手动启用时用于私有归档上传的 danmaku.225421520.xyz
+*    脚本会请求有限的网络权限。仅用于访问弹幕查询功能需要链接到的 agefans-ddp-danmaku.plana.love 域名（自建缓存代理）
 *    你可以从 脚本编辑/设置/XHR安全 中管理网络权限
 *
 * 2. GM_getValue, GM_setValue
@@ -4691,7 +4690,7 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 				content: `
     <table class="k-table">
       <tbody>
-      <tr><td>脚本版本</td><td>1.64.0-touch.6</td></tr>
+      <tr><td>脚本版本</td><td>1.64.0-touch.7</td></tr>
       <tr>
         <td>脚本作者</td>
         <td><a target="_blank" rel="noreferrer" href="https://github.com/IronKinoko">IronKinoko</a></td>
@@ -4817,7 +4816,7 @@ ${src}
 
 # 环境
 userAgent: ${navigator.userAgent}
-脚本版本: 1.64.0-touch.6
+脚本版本: 1.64.0-touch.7
 `;
 	//#endregion
 	//#region src/player/plugins/shortcuts/help/index.ts
@@ -5170,49 +5169,19 @@ userAgent: ${navigator.userAgent}
 	//#endregion
 	//#region src/player/plugins/danmaku/archive.ts
 	const SETTINGS_KEY = "k-player-danmaku-archive-settings-v1";
-	const UPLOADED_MAP_KEY = "k-player-danmaku-r2-uploaded-v1";
 	const IDB_NAME = "agefans-danmaku-cache";
 	const IDB_VERSION = 1;
 	const IDB_STORE = "episodes";
-	const DEFAULT_ARCHIVE_SETTINGS = {
-		localCacheEnabled: true,
-		r2Enabled: false,
-		r2Url: "",
-		r2Token: "",
-		r2Gzip: true,
-		r2CooldownHours: 24
-	};
-	function gmRead(key, fallback) {
+	function isLocalCacheEnabled() {
 		try {
-			if (typeof GM_getValue !== "undefined") {
-				const value = GM_getValue(key);
-				if (value !== void 0 && value !== null) return value;
-			}
-		} catch (_unused) {}
-		return fallback;
+			const saved = GM_getValue(SETTINGS_KEY);
+			return (saved === null || saved === void 0 ? void 0 : saved.localCacheEnabled) !== false;
+		} catch (_unused) {
+			return true;
+		}
 	}
-	function gmWrite(key, value) {
-		try {
-			if (typeof GM_setValue !== "undefined") GM_setValue(key, value);
-		} catch (_unused2) {}
-	}
-	function getArchiveSettings() {
-		const saved = gmRead(SETTINGS_KEY, {});
-		const cooldown = Number(saved.r2CooldownHours);
-		return {
-			localCacheEnabled: typeof saved.localCacheEnabled === "boolean" ? saved.localCacheEnabled : DEFAULT_ARCHIVE_SETTINGS.localCacheEnabled,
-			r2Enabled: typeof saved.r2Enabled === "boolean" ? saved.r2Enabled : DEFAULT_ARCHIVE_SETTINGS.r2Enabled,
-			r2Url: typeof saved.r2Url === "string" ? saved.r2Url.trim() : "",
-			r2Token: typeof saved.r2Token === "string" ? saved.r2Token.trim() : "",
-			r2Gzip: typeof saved.r2Gzip === "boolean" ? saved.r2Gzip : DEFAULT_ARCHIVE_SETTINGS.r2Gzip,
-			r2CooldownHours: Number.isFinite(cooldown) && cooldown >= 0 ? cooldown : DEFAULT_ARCHIVE_SETTINGS.r2CooldownHours
-		};
-	}
-	function saveArchiveSettings(settings) {
-		gmWrite(SETTINGS_KEY, _objectSpread2(_objectSpread2({}, settings), {}, {
-			r2Url: settings.r2Url.trim().replace(/\/+$/, ""),
-			r2Token: settings.r2Token.trim()
-		}));
+	function setLocalCacheEnabled(localCacheEnabled) {
+		GM_setValue(SETTINGS_KEY, { localCacheEnabled });
 	}
 	function formatLocalTime(iso) {
 		if (!iso) return "-";
@@ -5234,7 +5203,7 @@ userAgent: ${navigator.userAgent}
 				};
 				req.onsuccess = () => resolve(req.result);
 				req.onerror = () => resolve(null);
-			} catch (_unused3) {
+			} catch (_unused2) {
 				resolve(null);
 			}
 		});
@@ -5254,7 +5223,7 @@ userAgent: ${navigator.userAgent}
 				tx.objectStore(IDB_STORE).put(record);
 				tx.oncomplete = () => resolve(true);
 				tx.onerror = () => resolve(false);
-			} catch (_unused4) {
+			} catch (_unused3) {
 				resolve(false);
 			}
 		});
@@ -5270,7 +5239,7 @@ userAgent: ${navigator.userAgent}
 					resolve(record === null || record === void 0 ? void 0 : record.envelope);
 				};
 				req.onerror = () => resolve(void 0);
-			} catch (_unused5) {
+			} catch (_unused4) {
 				resolve(void 0);
 			}
 		});
@@ -5291,7 +5260,7 @@ userAgent: ${navigator.userAgent}
 					});
 				};
 				req.onerror = () => resolve({ count: 0 });
-			} catch (_unused6) {
+			} catch (_unused5) {
 				resolve({ count: 0 });
 			}
 		});
@@ -5305,332 +5274,64 @@ userAgent: ${navigator.userAgent}
 				tx.objectStore(IDB_STORE).clear();
 				tx.oncomplete = () => resolve(true);
 				tx.onerror = () => resolve(false);
-			} catch (_unused7) {
+			} catch (_unused6) {
 				resolve(false);
 			}
 		});
 	}
-	async function gzipJson(text) {
-		try {
-			if (typeof CompressionStream === "undefined") return null;
-			const stream = new Blob([text], { type: "application/json" }).stream().pipeThrough(new CompressionStream("gzip"));
-			return await new Response(stream).blob();
-		} catch (_unused8) {
-			return null;
-		}
-	}
-	function normalizeBaseUrl(raw) {
-		const trimmed = raw.trim().replace(/\/+$/, "");
-		if (!trimmed) return null;
-		try {
-			const parsed = new URL(trimmed);
-			if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
-			return trimmed;
-		} catch (_unused9) {
-			return null;
-		}
-	}
-	function getUploadedMap() {
-		return gmRead(UPLOADED_MAP_KEY, {});
-	}
-	function markUploaded(episodeId) {
-		const map = getUploadedMap();
-		map[String(episodeId)] = Date.now();
-		gmWrite(UPLOADED_MAP_KEY, map);
-	}
-	async function uploadEpisodeToR2(envelope, opts) {
-		const settings = (opts === null || opts === void 0 ? void 0 : opts.settings) || getArchiveSettings();
-		if (!(opts === null || opts === void 0 ? void 0 : opts.force) && !settings.r2Enabled) return {
-			ok: true,
-			skipped: true,
-			message: "R2 归档未启用"
-		};
-		const baseUrl = normalizeBaseUrl(settings.r2Url);
-		if (!baseUrl) return {
-			ok: false,
-			message: "Worker 地址无效"
-		};
-		if (!settings.r2Token) return {
-			ok: false,
-			message: "缺少鉴权 Token"
-		};
-		const episodeId = String(envelope.episode.id);
-		if (!/^\d+$/.test(episodeId)) return {
-			ok: false,
-			message: `无效 episodeId: ${episodeId}`
-		};
-		if (!(opts === null || opts === void 0 ? void 0 : opts.force) && settings.r2CooldownHours > 0) {
-			const lastTs = getUploadedMap()[episodeId];
-			const cooldownMs = settings.r2CooldownHours * 3600 * 1e3;
-			if (lastTs && Date.now() - lastTs < cooldownMs) return {
-				ok: true,
-				skipped: true,
-				message: "冷却期内已跳过重复归档"
-			};
-		}
-		const jsonText = JSON.stringify(envelope);
-		const gzipBlob = settings.r2Gzip ? await gzipJson(jsonText) : null;
-		const isGzip = Boolean(gzipBlob);
-		const headers = {
-			Authorization: `Bearer ${settings.r2Token}`,
-			"Content-Type": "application/json; charset=utf-8",
-			"X-Fetched-At": envelope.fetchedAt,
-			"X-Origin": envelope.origin,
-			"X-Anime-Id": String(envelope.anime.id || ""),
-			"X-Anime-Title": encodeURIComponent(envelope.anime.title || ""),
-			"X-Episode-Title": encodeURIComponent(envelope.episode.title || ""),
-			"X-Count": String(envelope.count)
-		};
-		if (isGzip) headers["Content-Encoding"] = "gzip";
-		const bodyData = gzipBlob || jsonText;
-		return new Promise((resolve) => {
-			GM_xmlhttpRequest({
-				method: "PUT",
-				url: `${baseUrl}/archive/episode/${episodeId}`,
-				headers,
-				data: bodyData,
-				responseType: "json",
-				timeout: 3e4,
-				onload: (res) => {
-					var _res$response;
-					if (res.status >= 200 && res.status < 300) {
-						markUploaded(episodeId);
-						const resp = res.response || {};
-						const kb = resp.size ? (resp.size / 1024).toFixed(1) : "?";
-						resolve({
-							ok: true,
-							key: resp.key,
-							size: resp.size,
-							format: resp.format,
-							message: `已归档至 R2（${kb} KB${isGzip ? "，gzip" : ""}）`
-						});
-						return;
-					}
-					resolve({
-						ok: false,
-						message: `归档失败：${((_res$response = res.response) === null || _res$response === void 0 ? void 0 : _res$response.error) || res.statusText || `HTTP ${res.status}`}`
-					});
-				},
-				onerror: () => resolve({
-					ok: false,
-					message: "归档请求失败（网络或跨域权限被拒）"
-				}),
-				ontimeout: () => resolve({
-					ok: false,
-					message: "归档请求超时"
-				})
-			});
-		});
-	}
-	async function testR2Connection(settings) {
-		const baseUrl = normalizeBaseUrl(settings.r2Url);
-		if (!baseUrl) return {
-			ok: false,
-			message: "请填写有效的 Worker 地址（https://...）"
-		};
-		if (!settings.r2Token.trim()) return {
-			ok: false,
-			message: "请填写鉴权 Token"
-		};
-		return new Promise((resolve) => {
-			GM_xmlhttpRequest({
-				method: "GET",
-				url: `${baseUrl}/health`,
-				headers: { Authorization: `Bearer ${settings.r2Token.trim()}` },
-				responseType: "json",
-				timeout: 15e3,
-				onload: (res) => {
-					var _res$response2;
-					if (res.status === 200 && ((_res$response2 = res.response) === null || _res$response2 === void 0 ? void 0 : _res$response2.ok)) resolve({
-						ok: true,
-						message: "连接成功，鉴权通过"
-					});
-					else if (res.status === 401) resolve({
-						ok: false,
-						message: "鉴权失败（401）：Token 不匹配"
-					});
-					else resolve({
-						ok: false,
-						message: `连接异常：HTTP ${res.status}`
-					});
-				},
-				onerror: () => resolve({
-					ok: false,
-					message: "请求失败：请检查域名、网络或油猴跨域授权"
-				}),
-				ontimeout: () => resolve({
-					ok: false,
-					message: "连接超时"
-				})
-			});
-		});
-	}
 	//#endregion
 	//#region src/player/plugins/danmaku/archiveModal.ts
-	function createArchiveModal(player) {
-		$("#k-player-danmaku-search-form .open-danmaku-archive").on("click", () => {
-			var _player$danmaku;
-			const settings = getArchiveSettings();
-			const hasCurrent = Boolean((_player$danmaku = player.danmaku) === null || _player$danmaku === void 0 ? void 0 : _player$danmaku.state.currentEnvelope);
+	function createCacheModal() {
+		$("#k-player-danmaku-search-form .open-danmaku-cache").on("click", () => {
 			const $root = $(`
-      <div class="k-player-danmaku-archive-body">
-        <section class="archive-section">
-          <div class="archive-section-title">本地兜底（IndexedDB）</div>
-          <label class="archive-check">
+      <div class="k-player-danmaku-cache-body">
+        <section class="cache-section">
+          <div class="cache-section-title">本地兜底（IndexedDB）</div>
+          <label class="cache-check">
             <input type="checkbox" name="localCacheEnabled" />
             <span>启用本地兜底（上游失败时自动回退）</span>
           </label>
-          <div class="archive-meta">
+          <div class="cache-meta">
             <span data-id="cache-stats">统计中...</span>
-            <button type="button" class="archive-btn archive-btn-ghost" data-id="clear-cache">清空缓存</button>
+            <button type="button" class="cache-btn cache-btn-ghost" data-id="clear-cache">清空缓存</button>
           </div>
         </section>
-
-        <section class="archive-section">
-          <div class="archive-section-title">R2 私人归档（仅上传）</div>
-          <label class="archive-check">
-            <input type="checkbox" name="r2Enabled" />
-            <span>启用 R2 自动归档上传（后台静默执行）</span>
-          </label>
-          <label class="archive-field">
-            <span>归档 Worker 地址</span>
-            <input type="url" class="k-input" name="r2Url" placeholder="https://danmaku.225421520.xyz" autocomplete="off" />
-          </label>
-          <label class="archive-field">
-            <span>鉴权 Token</span>
-            <div class="archive-token-row">
-              <input type="password" class="k-input" name="r2Token" placeholder="Bearer Token" autocomplete="off" />
-              <button type="button" class="archive-btn archive-btn-ghost" data-id="toggle-token">显示</button>
-            </div>
-          </label>
-          <div class="archive-inline-row">
-            <label class="archive-check">
-              <input type="checkbox" name="r2Gzip" />
-              <span>启用 gzip 压缩</span>
-            </label>
-            <label class="archive-cooldown">
-              <span>冷却(小时)</span>
-              <input type="number" class="k-input" name="r2CooldownHours" min="0" max="720" step="1" />
-            </label>
-          </div>
-          <div class="archive-hint">
-            按集覆盖写入 R2，含拉取时间元数据；设置仅存油猴存储（不写入网页 localStorage）。
-          </div>
-        </section>
-
-        <div class="archive-status" data-id="status"></div>
-
-        <div class="archive-actions">
-          <button type="button" class="archive-btn" data-id="test-conn">测试连接</button>
-          <button type="button" class="archive-btn" data-id="upload-now" ${hasCurrent ? "" : "disabled"}>归档当前集</button>
-          <button type="button" class="archive-btn archive-btn-primary" data-id="save-settings">保存设置</button>
+        <div class="cache-status" data-id="status" role="status"></div>
+        <div class="cache-actions">
+          <button type="button" class="cache-btn cache-btn-primary" data-id="save-settings">保存设置</button>
         </div>
       </div>
     `);
 			const $localEnabled = $root.find("[name=\"localCacheEnabled\"]");
-			const $r2Enabled = $root.find("[name=\"r2Enabled\"]");
-			const $r2Url = $root.find("[name=\"r2Url\"]");
-			const $r2Token = $root.find("[name=\"r2Token\"]");
-			const $r2Gzip = $root.find("[name=\"r2Gzip\"]");
-			const $r2Cooldown = $root.find("[name=\"r2CooldownHours\"]");
 			const $status = $root.find("[data-id=\"status\"]");
 			const $stats = $root.find("[data-id=\"cache-stats\"]");
-			const $toggleToken = $root.find("[data-id=\"toggle-token\"]");
-			const $saveBtn = $root.find("[data-id=\"save-settings\"]");
-			$localEnabled.prop("checked", settings.localCacheEnabled);
-			$r2Enabled.prop("checked", settings.r2Enabled);
-			$r2Url.val(settings.r2Url);
-			$r2Token.val(settings.r2Token);
-			$r2Gzip.prop("checked", settings.r2Gzip);
-			$r2Cooldown.val(String(settings.r2CooldownHours));
-			const makeCredKey = (url, token) => `${url.trim().replace(/\/+$/, "")}\n${token.trim()}`;
-			let verifiedCredKey = settings.r2Enabled && settings.r2Url && settings.r2Token ? makeCredKey(settings.r2Url, settings.r2Token) : "";
-			const setStatus = (text, type = "info") => {
+			$localEnabled.prop("checked", isLocalCacheEnabled());
+			const setStatus = (text, type) => {
 				$status.text(text).attr("data-type", type);
 			};
-			const readForm = () => ({
-				localCacheEnabled: Boolean($localEnabled.prop("checked")),
-				r2Enabled: Boolean($r2Enabled.prop("checked")),
-				r2Url: String($r2Url.val() || "").trim(),
-				r2Token: String($r2Token.val() || "").trim(),
-				r2Gzip: Boolean($r2Gzip.prop("checked")),
-				r2CooldownHours: Math.max(0, Number($r2Cooldown.val() || 0))
-			});
-			const isCurrentVerified = (form = readForm()) => Boolean(form.r2Url && form.r2Token && makeCredKey(form.r2Url, form.r2Token) === verifiedCredKey);
-			const updateSaveState = (showHint = false) => {
-				const form = readForm();
-				const blocked = form.r2Enabled && !isCurrentVerified(form);
-				$saveBtn.prop("disabled", blocked);
-				if (showHint) if (blocked) setStatus("请先通过「测试连接」验证当前地址和 Token 后再保存", "info");
-				else setStatus("", "info");
-			};
-			updateSaveState(false);
-			$r2Url.on("input", () => updateSaveState(true));
-			$r2Token.on("input", () => updateSaveState(true));
-			$r2Enabled.on("change", () => updateSaveState(true));
 			const refreshStats = async () => {
 				const stats = await getLocalCacheStats();
 				const latest = stats.latestFetchedAt ? ` · 最近 ${formatLocalTime(stats.latestFetchedAt)}` : "";
 				$stats.text(`已缓存 ${stats.count} 集${latest}`);
 			};
 			refreshStats();
-			$toggleToken.on("click", () => {
-				const isPwd = $r2Token.attr("type") === "password";
-				$r2Token.attr("type", isPwd ? "text" : "password");
-				$toggleToken.text(isPwd ? "隐藏" : "显示");
-			});
 			$root.find("[data-id=\"clear-cache\"]").on("click", async () => {
 				const ok = await clearLocalEpisodeCache();
 				await refreshStats();
 				setStatus(ok ? "本地缓存已清空" : "清空失败（IndexedDB 不可用）", ok ? "ok" : "err");
 			});
-			$root.find("[data-id=\"test-conn\"]").on("click", async (e) => {
-				const btn = e.currentTarget;
-				const snapshot = readForm();
-				btn.disabled = true;
-				setStatus("正在测试连接...", "info");
-				const res = await testR2Connection(snapshot);
-				btn.disabled = false;
-				if (res.ok) {
-					verifiedCredKey = makeCredKey(snapshot.r2Url, snapshot.r2Token);
-					updateSaveState(false);
-					setStatus(`${res.message}（可点击保存）`, "ok");
-				} else {
-					if (makeCredKey(snapshot.r2Url, snapshot.r2Token) === verifiedCredKey) verifiedCredKey = "";
-					updateSaveState(false);
-					setStatus(res.message, "err");
+			$root.find("[data-id=\"save-settings\"]").on("click", () => {
+				try {
+					setLocalCacheEnabled(Boolean($localEnabled.prop("checked")));
+					setStatus("设置已保存", "ok");
+				} catch (_unused) {
+					setStatus("保存失败（油猴存储不可用）", "err");
 				}
-			});
-			$root.find("[data-id=\"upload-now\"]").on("click", async (e) => {
-				var _player$danmaku2;
-				const envelope = (_player$danmaku2 = player.danmaku) === null || _player$danmaku2 === void 0 ? void 0 : _player$danmaku2.state.currentEnvelope;
-				if (!envelope) {
-					setStatus("当前未加载剧集弹幕", "err");
-					return;
-				}
-				const btn = e.currentTarget;
-				btn.disabled = true;
-				setStatus("正在上传归档当前集...", "info");
-				const res = await uploadEpisodeToR2(envelope, {
-					force: true,
-					settings: readForm()
-				});
-				btn.disabled = false;
-				setStatus(res.message, res.ok ? "ok" : "err");
-			});
-			$saveBtn.on("click", () => {
-				const form = readForm();
-				if (form.r2Enabled && !isCurrentVerified(form)) {
-					updateSaveState(true);
-					return;
-				}
-				saveArchiveSettings(form);
-				setStatus("设置已保存", "ok");
 			});
 			modal({
-				title: "缓存与归档",
+				title: "本地弹幕缓存",
 				content: $root,
-				className: "k-player-danmaku-archive",
+				className: "k-player-danmaku-cache",
 				width: 460
 			});
 		});
@@ -5828,11 +5529,11 @@ userAgent: ${navigator.userAgent}
       </label>
       <label>
         <span class="open-danmaku-list">
-          <span>弹幕列表</span><small data-id="count"></small>
+          <span>弹幕列表</span><small data-id="count" data-episode-id=""></small>
         </span>
       </label>
       <label>
-        <span class="open-danmaku-archive">缓存与归档</span>
+        <span class="open-danmaku-cache">本地弹幕缓存</span>
       </label>
       
       <span class="specific-thanks">弹幕服务由 弹弹play 提供</span>
@@ -5995,7 +5696,7 @@ userAgent: ${navigator.userAgent}
 	};
 	//#endregion
 	//#region src/player/plugins/danmaku/index.scss
-	injectStyle("#k-player-danmaku {\n  position: absolute;\n  left: 0;\n  top: 0;\n  right: 0;\n  bottom: 0;\n  z-index: 10;\n  pointer-events: none;\n  font-family: system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Open Sans\", \"Helvetica Neue\", sans-serif;\n}\n#k-player-danmaku-notification {\n  line-height: 1.6;\n}\n#k-player-danmaku-notification .title {\n  text-align: center;\n  font-weight: 500;\n  font-size: 16px;\n}\n#k-player-danmaku-notification img {\n  width: 40%;\n  display: block;\n  margin: 0 auto 8px;\n}\n#k-player-danmaku-notification a {\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-notification p {\n  margin: 0;\n}\n#k-player-danmaku-notification p:not(:last-child) {\n  margin-bottom: 8px;\n}\n#k-player-danmaku .k-danmaku {\n  font-size: calc(var(--danmaku-font-size, 24px) * var(--danmaku-font-size-scale, 1));\n  font-family: SimHei, \"Microsoft JhengHei\", Arial, Helvetica, sans-serif;\n  font-weight: bold;\n  text-shadow: black 1px 0px 1px, black 0px 1px 1px, black 0px -1px 1px, black -1px 0px 1px;\n  line-height: 1.3;\n}\n#k-player-danmaku .k-danmaku--scrolling {\n  animation-duration: var(--duration) !important;\n  animation-delay: var(--delay) !important;\n}\n@media (max-width: 576px) {\n  #k-player-danmaku .k-danmaku {\n    --danmaku-font-size: 16px;\n  }\n}\n#k-player-danmaku-overlay {\n  width: 210px;\n}\n#k-player-danmaku-search-form > * {\n  font-size: 14px;\n  box-sizing: border-box;\n  text-align: left;\n}\n#k-player-danmaku-search-form input,\n#k-player-danmaku-search-form select {\n  display: block;\n  margin-top: 6px;\n  width: 100%;\n}\n#k-player-danmaku-search-form label {\n  display: block;\n}\n#k-player-danmaku-search-form label > span:not(.open-danmaku-list) {\n  line-height: 1.4;\n  color: var(--k-player-field-label);\n}\n#k-player-danmaku-search-form label + label {\n  margin-top: 12px;\n}\n#k-player-danmaku-search-form .open-danmaku-list,\n#k-player-danmaku-search-form .open-danmaku-archive {\n  cursor: pointer;\n  transition: color 0.15s;\n}\n#k-player-danmaku-search-form .open-danmaku-list:hover, #k-player-danmaku-search-form .open-danmaku-list:hover *,\n#k-player-danmaku-search-form .open-danmaku-archive:hover,\n#k-player-danmaku-search-form .open-danmaku-archive:hover * {\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-search-form .specific-thanks {\n  color: rgba(255, 255, 255, 0.72);\n  font-size: 12px;\n  position: absolute;\n  left: 8px;\n  bottom: 8px;\n  user-select: none;\n}\n#k-player-danmaku-setting-form {\n  padding: 0;\n}\n#k-player-danmaku-setting-form input {\n  margin: 0;\n}\n#k-player-danmaku-filter-form {\n  padding: 0;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper {\n  display: flex;\n  align-items: center;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper > div {\n  flex: 1;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper > div input {\n  width: 100%;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper label {\n  margin-left: 8px;\n  border: 0;\n  color: white;\n  cursor: pointer;\n  transition: color 0.15s;\n  white-space: nowrap;\n  user-select: none;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper label:hover {\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-filter-table {\n  margin-top: 8px;\n}\n#k-player-danmaku-filter-table .ft-body {\n  height: 200px;\n  overflow: auto;\n}\n#k-player-danmaku-filter-table .ft-body::-webkit-scrollbar {\n  display: none;\n}\n#k-player-danmaku-filter-table .ft-row {\n  display: flex;\n  border-radius: 4px;\n  transition: all 0.15s;\n}\n#k-player-danmaku-filter-table .ft-row:hover {\n  background: var(--k-player-background-highlight);\n}\n#k-player-danmaku-filter-table .ft-content {\n  padding: 4px 8px;\n  flex: 1px;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n#k-player-danmaku-filter-table .ft-op {\n  flex-shrink: 0;\n  padding: 4px 8px;\n}\n#k-player-danmaku-filter-table a {\n  color: white;\n  cursor: pointer;\n  transition: color 0.15s;\n  user-select: none;\n}\n#k-player-danmaku-filter-table a:hover {\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-log {\n  position: absolute;\n  inset: 0;\n  padding: 8px;\n  overflow: auto;\n}\n#k-player-danmaku-log .k-player-danmaku-log-item {\n  border-bottom: 1px solid rgba(255, 255, 255, 0.2);\n  padding-bottom: 4px;\n  margin-bottom: 4px;\n  line-height: 1.4;\n}\n#k-player-danmaku-log .k-player-danmaku-log-content {\n  padding: 4px 8px;\n  border-radius: 4px;\n  background: rgba(255, 255, 255, 0.2);\n  margin-top: 4px;\n}\n#k-player-danmaku-log .k-player-danmaku-log-code {\n  white-space: pre-wrap;\n  word-wrap: break-word;\n  display: -webkit-box;\n  -webkit-line-clamp: 3;\n  line-clamp: 3;\n  -webkit-box-orient: vertical;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  max-height: 60px;\n  font-size: 12px;\n}\n\n#k-player-pbp {\n  position: absolute;\n  top: -17px;\n  height: 28px;\n  -webkit-appearance: none;\n  appearance: none;\n  left: 0;\n  position: absolute;\n  margin-left: calc(var(--plyr-range-thumb-height, 13px) * -0.5);\n  margin-right: calc(var(--plyr-range-thumb-height, 13px) * -0.5);\n  width: calc(100% + var(--plyr-range-thumb-height, 13px));\n  pointer-events: none;\n}\n\n#k-player-pbp-played-path {\n  color: var(--k-player-primary-color);\n}\n\n.plyr__controls__item.plyr__progress__container:hover #k-player-pbp {\n  top: -18px;\n}\n\n.plyr__switch-danmaku .icon--pressed {\n  --color: var(--k-player-primary-color);\n  transition: 0.3s all ease;\n}\n\n.plyr__switch-danmaku:hover .icon--pressed {\n  --color: white;\n}\n\n.k-popover-active .plyr__tooltip {\n  display: none;\n}\n\n.k-player-controls-force-show.plyr .plyr__controls {\n  opacity: 1;\n  pointer-events: auto;\n  transform: translateY(0);\n}\n\n.k-player-danmaku-list {\n  box-sizing: border-box;\n  font-size: 14px;\n  line-height: normal;\n  font-family: system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Open Sans\", \"Helvetica Neue\", sans-serif;\n}\n.k-player-danmaku-list-wrapper {\n  height: 500px;\n  max-height: 80vh;\n  display: flex;\n  flex-direction: column;\n}\n.k-player-danmaku-list-table-wrapper {\n  flex: 1;\n  min-height: 0;\n  overflow-y: scroll;\n  position: relative;\n}\n.k-player-danmaku-list-table-wrapper::-webkit-scrollbar {\n  width: 8px;\n}\n.k-player-danmaku-list-table-wrapper::-webkit-scrollbar-thumb {\n  background: rgba(0, 0, 0, 0.15);\n  border-radius: 999px;\n}\n.k-player-danmaku-list-table-wrapper::-webkit-scrollbar-thumb:hover {\n  background-color: rgba(0, 0, 0, 0.45);\n}\n.k-player-danmaku-list-table {\n  width: 100%;\n  border-spacing: 0;\n  border-collapse: separate;\n  table-layout: fixed;\n}\n.k-player-danmaku-list-table th,\n.k-player-danmaku-list-table td {\n  padding: 10px 8px;\n  border-bottom: 1px solid var(--k-modal-line);\n  word-wrap: break-word;\n  word-break: break-all;\n  white-space: nowrap;\n}\n.k-player-danmaku-list-table th {\n  position: sticky;\n  background-color: white;\n  top: 0;\n  z-index: 1;\n}\n.k-player-danmaku-list-table th:nth-child(1) {\n  width: 55px;\n}\n.k-player-danmaku-list-table td:nth-child(2) {\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.k-player-danmaku-list-table th:nth-child(3) {\n  width: 100px;\n}\n.k-player-danmaku-list-table a {\n  color: var(--k-player-primary-color);\n  margin: -4px 0 -4px -8px;\n  padding: 4px 8px;\n  border-radius: var(--k-radius-xs);\n  text-decoration: none;\n  cursor: pointer;\n  display: inline-block;\n  white-space: nowrap;\n}\n.k-player-danmaku-list-table a:hover {\n  color: var(--k-player-primary-color);\n  background-color: var(--k-player-primary-color-highlight);\n}\n\n.k-player-danmaku-archive-body {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  font-size: 14px;\n}\n.k-player-danmaku-archive .archive-section {\n  padding: 12px 14px;\n  border: 1px solid var(--k-modal-line);\n  border-radius: var(--k-radius-sm);\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n}\n.k-player-danmaku-archive .archive-section-title {\n  font-weight: 600;\n  font-size: 13px;\n  color: var(--k-modal-ink-muted);\n}\n.k-player-danmaku-archive .archive-check {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  cursor: pointer;\n  min-height: 28px;\n}\n.k-player-danmaku-archive .archive-check input {\n  margin: 0;\n  width: 16px;\n  height: 16px;\n  flex-shrink: 0;\n}\n.k-player-danmaku-archive .archive-meta {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  font-size: 12px;\n  color: var(--k-modal-ink-muted);\n}\n.k-player-danmaku-archive .archive-field {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n.k-player-danmaku-archive .archive-field > span {\n  font-size: 12px;\n  color: var(--k-modal-ink-muted);\n}\n.k-player-danmaku-archive .archive-field .k-input {\n  width: 100%;\n  box-sizing: border-box;\n}\n.k-player-danmaku-archive .archive-token-row {\n  display: flex;\n  gap: 8px;\n  align-items: center;\n}\n.k-player-danmaku-archive .archive-token-row .k-input {\n  flex: 1;\n  min-width: 0;\n}\n.k-player-danmaku-archive .archive-inline-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  flex-wrap: wrap;\n}\n.k-player-danmaku-archive .archive-cooldown {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 12px;\n  color: var(--k-modal-ink-muted);\n}\n.k-player-danmaku-archive .archive-cooldown .k-input {\n  width: 72px;\n  text-align: center;\n}\n.k-player-danmaku-archive .archive-hint {\n  font-size: 12px;\n  line-height: 1.5;\n  color: var(--k-modal-ink-muted);\n}\n.k-player-danmaku-archive .archive-status {\n  min-height: 20px;\n  font-size: 13px;\n  line-height: 1.4;\n  color: var(--k-modal-ink-muted);\n}\n.k-player-danmaku-archive .archive-status[data-type=ok] {\n  color: #16a34a;\n}\n.k-player-danmaku-archive .archive-status[data-type=err] {\n  color: #dc2626;\n}\n.k-player-danmaku-archive .archive-actions {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n.k-player-danmaku-archive .archive-btn {\n  min-height: 36px;\n  padding: 0 14px;\n  border-radius: var(--k-radius-sm);\n  border: 1px solid var(--k-modal-line);\n  background: transparent;\n  font-size: 13px;\n  cursor: pointer;\n  white-space: nowrap;\n  transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;\n}\n.k-player-danmaku-archive .archive-btn:hover:not(:disabled) {\n  border-color: var(--k-player-primary-color);\n  color: var(--k-player-primary-color);\n}\n.k-player-danmaku-archive .archive-btn:disabled {\n  opacity: 0.45;\n  cursor: not-allowed;\n}\n.k-player-danmaku-archive .archive-btn-ghost {\n  min-height: 32px;\n  padding: 0 10px;\n  font-size: 12px;\n}\n.k-player-danmaku-archive .archive-btn-primary {\n  background: var(--k-player-primary-color);\n  border-color: var(--k-player-primary-color);\n  color: #fff;\n}\n.k-player-danmaku-archive .archive-btn-primary:hover:not(:disabled) {\n  color: #fff;\n  opacity: 0.9;\n}");
+	injectStyle("#k-player-danmaku {\n  position: absolute;\n  left: 0;\n  top: 0;\n  right: 0;\n  bottom: 0;\n  z-index: 10;\n  pointer-events: none;\n  font-family: system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Open Sans\", \"Helvetica Neue\", sans-serif;\n}\n#k-player-danmaku-notification {\n  line-height: 1.6;\n}\n#k-player-danmaku-notification .title {\n  text-align: center;\n  font-weight: 500;\n  font-size: 16px;\n}\n#k-player-danmaku-notification img {\n  width: 40%;\n  display: block;\n  margin: 0 auto 8px;\n}\n#k-player-danmaku-notification a {\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-notification p {\n  margin: 0;\n}\n#k-player-danmaku-notification p:not(:last-child) {\n  margin-bottom: 8px;\n}\n#k-player-danmaku .k-danmaku {\n  font-size: calc(var(--danmaku-font-size, 24px) * var(--danmaku-font-size-scale, 1));\n  font-family: SimHei, \"Microsoft JhengHei\", Arial, Helvetica, sans-serif;\n  font-weight: bold;\n  text-shadow: black 1px 0px 1px, black 0px 1px 1px, black 0px -1px 1px, black -1px 0px 1px;\n  line-height: 1.3;\n}\n#k-player-danmaku .k-danmaku--scrolling {\n  animation-duration: var(--duration) !important;\n  animation-delay: var(--delay) !important;\n}\n@media (max-width: 576px) {\n  #k-player-danmaku .k-danmaku {\n    --danmaku-font-size: 16px;\n  }\n}\n#k-player-danmaku-overlay {\n  width: 210px;\n}\n#k-player-danmaku-search-form > * {\n  font-size: 14px;\n  box-sizing: border-box;\n  text-align: left;\n}\n#k-player-danmaku-search-form input,\n#k-player-danmaku-search-form select {\n  display: block;\n  margin-top: 6px;\n  width: 100%;\n}\n#k-player-danmaku-search-form label {\n  display: block;\n}\n#k-player-danmaku-search-form label > span:not(.open-danmaku-list) {\n  line-height: 1.4;\n  color: var(--k-player-field-label);\n}\n#k-player-danmaku-search-form label + label {\n  margin-top: 12px;\n}\n#k-player-danmaku-search-form .open-danmaku-list,\n#k-player-danmaku-search-form .open-danmaku-cache {\n  cursor: pointer;\n  transition: color 0.15s;\n}\n#k-player-danmaku-search-form .open-danmaku-list:hover, #k-player-danmaku-search-form .open-danmaku-list:hover *,\n#k-player-danmaku-search-form .open-danmaku-cache:hover,\n#k-player-danmaku-search-form .open-danmaku-cache:hover * {\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-search-form .specific-thanks {\n  color: rgba(255, 255, 255, 0.72);\n  font-size: 12px;\n  position: absolute;\n  left: 8px;\n  bottom: 8px;\n  user-select: none;\n}\n#k-player-danmaku-setting-form {\n  padding: 0;\n}\n#k-player-danmaku-setting-form input {\n  margin: 0;\n}\n#k-player-danmaku-filter-form {\n  padding: 0;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper {\n  display: flex;\n  align-items: center;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper > div {\n  flex: 1;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper > div input {\n  width: 100%;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper label {\n  margin-left: 8px;\n  border: 0;\n  color: white;\n  cursor: pointer;\n  transition: color 0.15s;\n  white-space: nowrap;\n  user-select: none;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper label:hover {\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-filter-table {\n  margin-top: 8px;\n}\n#k-player-danmaku-filter-table .ft-body {\n  height: 200px;\n  overflow: auto;\n}\n#k-player-danmaku-filter-table .ft-body::-webkit-scrollbar {\n  display: none;\n}\n#k-player-danmaku-filter-table .ft-row {\n  display: flex;\n  border-radius: 4px;\n  transition: all 0.15s;\n}\n#k-player-danmaku-filter-table .ft-row:hover {\n  background: var(--k-player-background-highlight);\n}\n#k-player-danmaku-filter-table .ft-content {\n  padding: 4px 8px;\n  flex: 1px;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n#k-player-danmaku-filter-table .ft-op {\n  flex-shrink: 0;\n  padding: 4px 8px;\n}\n#k-player-danmaku-filter-table a {\n  color: white;\n  cursor: pointer;\n  transition: color 0.15s;\n  user-select: none;\n}\n#k-player-danmaku-filter-table a:hover {\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-log {\n  position: absolute;\n  inset: 0;\n  padding: 8px;\n  overflow: auto;\n}\n#k-player-danmaku-log .k-player-danmaku-log-item {\n  border-bottom: 1px solid rgba(255, 255, 255, 0.2);\n  padding-bottom: 4px;\n  margin-bottom: 4px;\n  line-height: 1.4;\n}\n#k-player-danmaku-log .k-player-danmaku-log-content {\n  padding: 4px 8px;\n  border-radius: 4px;\n  background: rgba(255, 255, 255, 0.2);\n  margin-top: 4px;\n}\n#k-player-danmaku-log .k-player-danmaku-log-code {\n  white-space: pre-wrap;\n  word-wrap: break-word;\n  display: -webkit-box;\n  -webkit-line-clamp: 3;\n  line-clamp: 3;\n  -webkit-box-orient: vertical;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  max-height: 60px;\n  font-size: 12px;\n}\n\n#k-player-pbp {\n  position: absolute;\n  top: -17px;\n  height: 28px;\n  -webkit-appearance: none;\n  appearance: none;\n  left: 0;\n  position: absolute;\n  margin-left: calc(var(--plyr-range-thumb-height, 13px) * -0.5);\n  margin-right: calc(var(--plyr-range-thumb-height, 13px) * -0.5);\n  width: calc(100% + var(--plyr-range-thumb-height, 13px));\n  pointer-events: none;\n}\n\n#k-player-pbp-played-path {\n  color: var(--k-player-primary-color);\n}\n\n.plyr__controls__item.plyr__progress__container:hover #k-player-pbp {\n  top: -18px;\n}\n\n.plyr__switch-danmaku .icon--pressed {\n  --color: var(--k-player-primary-color);\n  transition: 0.3s all ease;\n}\n\n.plyr__switch-danmaku:hover .icon--pressed {\n  --color: white;\n}\n\n.k-popover-active .plyr__tooltip {\n  display: none;\n}\n\n.k-player-controls-force-show.plyr .plyr__controls {\n  opacity: 1;\n  pointer-events: auto;\n  transform: translateY(0);\n}\n\n.k-player-danmaku-list {\n  box-sizing: border-box;\n  font-size: 14px;\n  line-height: normal;\n  font-family: system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Open Sans\", \"Helvetica Neue\", sans-serif;\n}\n.k-player-danmaku-list-wrapper {\n  height: 500px;\n  max-height: 80vh;\n  display: flex;\n  flex-direction: column;\n}\n.k-player-danmaku-list-table-wrapper {\n  flex: 1;\n  min-height: 0;\n  overflow-y: scroll;\n  position: relative;\n}\n.k-player-danmaku-list-table-wrapper::-webkit-scrollbar {\n  width: 8px;\n}\n.k-player-danmaku-list-table-wrapper::-webkit-scrollbar-thumb {\n  background: rgba(0, 0, 0, 0.15);\n  border-radius: 999px;\n}\n.k-player-danmaku-list-table-wrapper::-webkit-scrollbar-thumb:hover {\n  background-color: rgba(0, 0, 0, 0.45);\n}\n.k-player-danmaku-list-table {\n  width: 100%;\n  border-spacing: 0;\n  border-collapse: separate;\n  table-layout: fixed;\n}\n.k-player-danmaku-list-table th,\n.k-player-danmaku-list-table td {\n  padding: 10px 8px;\n  border-bottom: 1px solid var(--k-modal-line);\n  word-wrap: break-word;\n  word-break: break-all;\n  white-space: nowrap;\n}\n.k-player-danmaku-list-table th {\n  position: sticky;\n  background-color: white;\n  top: 0;\n  z-index: 1;\n}\n.k-player-danmaku-list-table th:nth-child(1) {\n  width: 55px;\n}\n.k-player-danmaku-list-table td:nth-child(2) {\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.k-player-danmaku-list-table th:nth-child(3) {\n  width: 100px;\n}\n.k-player-danmaku-list-table a {\n  color: var(--k-player-primary-color);\n  margin: -4px 0 -4px -8px;\n  padding: 4px 8px;\n  border-radius: var(--k-radius-xs);\n  text-decoration: none;\n  cursor: pointer;\n  display: inline-block;\n  white-space: nowrap;\n}\n.k-player-danmaku-list-table a:hover {\n  color: var(--k-player-primary-color);\n  background-color: var(--k-player-primary-color-highlight);\n}\n\n.k-player-danmaku-cache-body {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  font-size: 14px;\n}\n.k-player-danmaku-cache .cache-section {\n  padding: 12px 14px;\n  border: 1px solid var(--k-modal-line);\n  border-radius: var(--k-radius-sm);\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n}\n.k-player-danmaku-cache .cache-section-title {\n  font-weight: 600;\n  font-size: 13px;\n  color: var(--k-modal-ink-muted);\n}\n.k-player-danmaku-cache .cache-check {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  cursor: pointer;\n  min-height: 28px;\n}\n.k-player-danmaku-cache .cache-check input {\n  margin: 0;\n  width: 16px;\n  height: 16px;\n  flex-shrink: 0;\n}\n.k-player-danmaku-cache .cache-meta {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  font-size: 12px;\n  color: var(--k-modal-ink-muted);\n}\n.k-player-danmaku-cache .cache-status {\n  min-height: 20px;\n  font-size: 13px;\n  line-height: 1.4;\n  color: var(--k-modal-ink-muted);\n}\n.k-player-danmaku-cache .cache-status[data-type=ok] {\n  color: #16a34a;\n}\n.k-player-danmaku-cache .cache-status[data-type=err] {\n  color: #dc2626;\n}\n.k-player-danmaku-cache .cache-actions {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n.k-player-danmaku-cache .cache-btn {\n  min-height: 36px;\n  padding: 0 14px;\n  border-radius: var(--k-radius-sm);\n  border: 1px solid var(--k-modal-line);\n  background: transparent;\n  font-size: 13px;\n  cursor: pointer;\n  white-space: nowrap;\n  transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;\n}\n.k-player-danmaku-cache .cache-btn:hover:not(:disabled) {\n  border-color: var(--k-player-primary-color);\n  color: var(--k-player-primary-color);\n}\n.k-player-danmaku-cache .cache-btn:disabled {\n  opacity: 0.45;\n  cursor: not-allowed;\n}\n.k-player-danmaku-cache .cache-btn-ghost {\n  min-height: 32px;\n  padding: 0 10px;\n  font-size: 12px;\n}\n.k-player-danmaku-cache .cache-btn-primary {\n  background: var(--k-player-primary-color);\n  border-color: var(--k-player-primary-color);\n  color: #fff;\n}\n.k-player-danmaku-cache .cache-btn-primary:hover:not(:disabled) {\n  color: #fff;\n  opacity: 0.9;\n}");
 	//#endregion
 	//#region src/player/plugins/danmaku/parser.ts
 	function parsePakkuDanmakuXML(xml) {
@@ -6078,6 +5779,8 @@ userAgent: ${navigator.userAgent}
 			_defineProperty(this, "player", void 0);
 			_defineProperty(this, "core", void 0);
 			_defineProperty(this, "state", void 0);
+			_defineProperty(this, "episodeLoad", 0);
+			_defineProperty(this, "loadedEpisodeId", "");
 			_defineProperty(this, "baseDanmkuSpeed", 130);
 			_defineProperty(this, "refreshDanmaku", () => {
 				this.stop();
@@ -6118,7 +5821,7 @@ userAgent: ${navigator.userAgent}
 					if (!this.player.media.duration) return requestAnimationFrame(run);
 					if (!this.state.comments) return;
 					const nextComments = this.adjustCommentCount(this.state.comments);
-					this.elements.$openDanmakuList.find("[data-id=\"count\"]").text(`(${nextComments.length}/${this.state.comments.length})`);
+					this.elements.$openDanmakuList.find("[data-id=\"count\"]").attr("data-episode-id", this.loadedEpisodeId).text(`(${nextComments.length}/${this.state.comments.length})`);
 					if (this.player.localConfig.showDanmaku) {
 						if (!this.core) this.core = new _ironkinoko_danmaku.default({
 							container: this.elements.$danmakuContainer[0],
@@ -6157,21 +5860,25 @@ userAgent: ${navigator.userAgent}
 				}
 				return ret;
 			});
-			_defineProperty(this, "notifyArchive", (message, duration = 3500, detail) => {
-				this.player.message.info(message, duration);
-				this.log(message, detail);
+			_defineProperty(this, "resetEpisodeLoad", () => {
+				this.episodeLoad++;
+				this.loadedEpisodeId = "";
+				this.elements.$openDanmakuList.find("[data-id=\"count\"]").attr("data-episode-id", "").empty();
 			});
 			_defineProperty(this, "loadEpisode", async (episodeId) => {
 				_this.stop();
+				_this.resetEpisodeLoad();
+				const load = _this.episodeLoad;
 				const animeId = String(_this.elements.$animes.val() || "");
 				const animeTitle = _this.elements.$animes.find(":selected").text();
 				const episodeTitle = _this.elements.$episodes.find(":selected").text();
-				const archiveSettings = getArchiveSettings();
-				let envelope;
-				let fromFallback = false;
+				const cacheEnabled = isLocalCacheEnabled();
+				let fallback;
 				try {
 					const rawComments = await fetchRawEpisodeComments(episodeId);
-					envelope = {
+					if (load !== _this.episodeLoad) return;
+					_this.state.comments = parseRawComments(rawComments);
+					if (cacheEnabled) saveLocalEpisodeCache({
 						v: 1,
 						fetchedAt: (/* @__PURE__ */ new Date()).toISOString(),
 						origin: "ddp-worker",
@@ -6180,64 +5887,42 @@ userAgent: ${navigator.userAgent}
 							title: animeTitle
 						},
 						episode: {
-							id: String(episodeId),
+							id: episodeId,
 							title: episodeTitle
 						},
 						count: rawComments.length,
 						comments: rawComments
-					};
-					_this.state.comments = parseRawComments(rawComments);
-					_this.state.currentEnvelope = envelope;
-					if (archiveSettings.localCacheEnabled) saveLocalEpisodeCache(envelope).catch(() => {});
+					}).catch(() => {});
 				} catch (error) {
+					if (load !== _this.episodeLoad) return;
 					console.error(error);
-					if (archiveSettings.localCacheEnabled) {
-						const cached = await getLocalEpisodeCache(episodeId);
-						if (cached) {
-							envelope = cached;
-							fromFallback = true;
-							_this.state.comments = parseRawComments(cached.comments);
-							_this.state.currentEnvelope = cached;
-						}
-					}
-					if (!fromFallback) {
+					if (cacheEnabled) fallback = await getLocalEpisodeCache(episodeId);
+					if (load !== _this.episodeLoad) return;
+					if (!fallback) {
 						_this.messageLog("弹幕服务异常，" + error.message, { detail: error.toString() });
 						return;
 					}
+					_this.state.comments = parseRawComments(fallback.comments);
 				}
+				_this.loadedEpisodeId = episodeId;
 				_this.state.syncDiff = 0;
 				_this.state.state = 3;
 				_this.start();
 				_this.player.message.destroy();
 				_this.messageLog(`番剧：${animeTitle}`);
 				_this.messageLog(`章节：${episodeTitle}`);
-				if (fromFallback && envelope) {
-					_this.messageLog(`上游异常，已用本地兜底（${_this.state.comments.length} 条，拉取于 ${formatLocalTime(envelope.fetchedAt)}）`);
+				if (fallback) {
+					_this.messageLog(`上游异常，已用本地兜底（${_this.state.comments.length} 条，拉取于 ${formatLocalTime(fallback.fetchedAt)}）`);
 					return;
 				}
 				_this.messageLog(`已加载 ${_this.state.comments.length} 条弹幕`);
-				if (!envelope) return;
-				if (!archiveSettings.r2Enabled) {
-					if (!archiveSettings.r2Url || !archiveSettings.r2Token) _this.notifyArchive("R2 归档未配置，可在「缓存与归档」中设置");
-					else _this.notifyArchive("R2 归档未启用");
-					return;
-				}
-				if (!archiveSettings.r2Url || !archiveSettings.r2Token) {
-					_this.notifyArchive("R2 归档配置不完整（缺少地址或 Token）", 4e3);
-					return;
-				}
-				uploadEpisodeToR2(envelope, { settings: archiveSettings }).then((res) => {
-					if (res.skipped) _this.notifyArchive("R2 归档：冷却期内跳过", 2500, res);
-					else _this.notifyArchive(res.message, res.ok ? 3500 : 4500, res);
-				}).catch((err) => {
-					_this.notifyArchive(`R2 归档异常：${String(err)}`, 4500);
-				});
 			});
 			_defineProperty(this, "setAnimes", (animes) => {
 				this.state.animes = animes;
 				renderSelectOptions(this.elements.$animes, this.state.animes);
 			});
 			_defineProperty(this, "setEpisodes", (episodes) => {
+				this.resetEpisodeLoad();
 				this.state.episodes = episodes;
 				renderSelectOptions(this.elements.$episodes, this.state.episodes);
 			});
@@ -6338,6 +6023,7 @@ userAgent: ${navigator.userAgent}
 						const reader = new FileReader();
 						reader.onload = async () => {
 							_this.stop();
+							_this.resetEpisodeLoad();
 							_this.state.comments = parsePakkuDanmakuXML(reader.result);
 							_this.state.syncDiff = 0;
 							_this.state.state = 3;
@@ -6463,7 +6149,7 @@ userAgent: ${navigator.userAgent}
 				});
 				createFilter(this.player);
 				createDanmakuList(this.player);
-				createArchiveModal(this.player);
+				createCacheModal();
 				this.injectDanmakuDropEvent();
 			});
 			_defineProperty(this, "switchDanmaku", (bool) => {
