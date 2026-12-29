@@ -2,20 +2,7 @@ import Danmaku from '@ironkinoko/danmaku'
 import { VideoInfo } from '../../context'
 import { KPlayer } from '../../Kplayer'
 import { Shortcuts } from '../shortcuts'
-import {
-  fetchRawEpisodeComments,
-  parseRawComments,
-  queryAnimes,
-  queryEpisodes,
-} from './apis'
-import {
-  CachedEpisode,
-  formatLocalTime,
-  getLocalEpisodeCache,
-  isLocalCacheEnabled,
-  saveLocalEpisodeCache,
-} from './archive'
-import { createCacheModal } from './archiveModal'
+import { getComments, queryAnimes, queryEpisodes } from './apis'
 import { createDanmakuList } from './danmakuList'
 import { createFilter } from './filter'
 import { DanmakuElements } from './html'
@@ -267,40 +254,20 @@ class DanmakuPlugin {
     this.stop()
     this.resetEpisodeLoad()
     const load = this.episodeLoad
-    const animeId = String(this.elements.$animes.val() || '')
     const animeTitle = this.elements.$animes.find(':selected').text()
     const episodeTitle = this.elements.$episodes.find(':selected').text()
-    const cacheEnabled = isLocalCacheEnabled()
-    let fallback: CachedEpisode | undefined
 
     try {
-      const rawComments = await fetchRawEpisodeComments(episodeId)
+      const comments = await getComments(episodeId)
       if (load !== this.episodeLoad) return
-      this.state.comments = parseRawComments(rawComments)
-
-      if (cacheEnabled) {
-        saveLocalEpisodeCache({
-          v: 1,
-          fetchedAt: new Date().toISOString(),
-          origin: 'ddp-worker',
-          anime: { id: animeId, title: animeTitle },
-          episode: { id: episodeId, title: episodeTitle },
-          count: rawComments.length,
-          comments: rawComments,
-        }).catch(() => {})
-      }
+      this.state.comments = comments
     } catch (error: any) {
       if (load !== this.episodeLoad) return
       console.error(error)
-      if (cacheEnabled) fallback = await getLocalEpisodeCache(episodeId)
-      if (load !== this.episodeLoad) return
-      if (!fallback) {
-        this.messageLog('弹幕服务异常，' + error.message, {
-          detail: error.toString(),
-        })
-        return
-      }
-      this.state.comments = parseRawComments(fallback.comments)
+      this.messageLog('弹幕服务异常，' + error.message, {
+        detail: error.toString(),
+      })
+      return
     }
 
     this.loadedEpisodeId = episodeId
@@ -311,15 +278,6 @@ class DanmakuPlugin {
     this.player.message.destroy()
     this.messageLog(`番剧：${animeTitle}`)
     this.messageLog(`章节：${episodeTitle}`)
-    if (fallback) {
-      this.messageLog(
-        `上游异常，已用本地兜底（${
-          this.state.comments.length
-        } 条，拉取于 ${formatLocalTime(fallback.fetchedAt)}）`
-      )
-      return
-    }
-
     this.messageLog(`已加载 ${this.state.comments.length} 条弹幕`)
   }
 
@@ -671,8 +629,6 @@ class DanmakuPlugin {
     createFilter(this.player)
 
     createDanmakuList(this.player)
-
-    createCacheModal()
 
     this.injectDanmakuDropEvent()
   }

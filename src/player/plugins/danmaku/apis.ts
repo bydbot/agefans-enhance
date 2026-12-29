@@ -25,10 +25,15 @@ async function requestDDP<T>(opts: RequestOptions): Promise<T> {
   return res
 }
 
-export function parseRawComments(
-  rawComments: { p: string; m: string }[]
-): Comment[] {
-  const cmts = rawComments.map((o) => {
+export async function getComments(
+  episodeId: number | string
+): Promise<Comment[]> {
+  const res = await requestDDP<RawComments>({
+    url: `/api/v2/comment/${episodeId}`,
+    params: { chConvert: 1, withRelated: true },
+  })
+
+  const cmts = res.comments.map((o) => {
     const [time, type, color] = o.p.split(',')
 
     return {
@@ -40,22 +45,6 @@ export function parseRawComments(
   })
 
   return cmts.sort((a, b) => a.time - b.time)
-}
-
-export async function fetchRawEpisodeComments(
-  episodeId: number | string
-): Promise<{ p: string; m: string }[]> {
-  const res = await requestDDP<RawComments>({
-    url: `/api/v2/comment/${episodeId}`,
-    params: { chConvert: 1, withRelated: true },
-  })
-  return res.comments.map((o) => ({ p: o.p, m: o.m }))
-}
-
-export async function getComments(
-  episodeId: number | string
-): Promise<Comment[]> {
-  return parseRawComments(await fetchRawEpisodeComments(episodeId))
 }
 
 type DDPSearchAnimeResponse = DDPResult<{

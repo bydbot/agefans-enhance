@@ -31,10 +31,7 @@ export class DanmakuElements {
           <span>弹幕列表</span><small data-id="count" data-episode-id=""></small>
         </span>
       </label>
-      <label>
-        <span class="open-danmaku-cache">本地弹幕缓存</span>
-      </label>
-      
+
       <span class="specific-thanks">弹幕服务由 弹弹play 提供</span>
     </div>`,
     },
