@@ -2,7 +2,7 @@
 // @name         agefans Enhance Touch
 // @namespace    https://github.com/bydbot/agefans-enhance
 // @icon         https://www.age.tv/favicon.ico
-// @version      1.64.0-touch.8
+// @version      1.64.0-touch.9
 // @description  agefans Enhance 安卓平板触屏版：单击显隐控制条、双击播放/暂停、长按2x倍速、横滑进度、竖滑音量/模拟亮度、防误触锁屏。
 // @author       IronKinoko (touch fork by bydbot)
 // @include      https://www.age.tv/*
@@ -4713,7 +4713,7 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 				content: `
     <table class="k-table">
       <tbody>
-      <tr><td>脚本版本</td><td>1.64.0-touch.8</td></tr>
+      <tr><td>脚本版本</td><td>1.64.0-touch.9</td></tr>
       <tr>
         <td>脚本作者</td>
         <td><a target="_blank" rel="noreferrer" href="https://github.com/IronKinoko">IronKinoko</a></td>
@@ -4839,7 +4839,7 @@ ${src}
 
 # 环境
 userAgent: ${navigator.userAgent}
-脚本版本: 1.64.0-touch.8
+脚本版本: 1.64.0-touch.9
 `;
 	//#endregion
 	//#region src/player/plugins/shortcuts/help/index.ts
@@ -5440,6 +5440,21 @@ userAgent: ${navigator.userAgent}
           <span>彩</span>
         </label>
       </div>
+      <div class="k-settings-item k-danmaku-sync">
+        <div class="k-danmaku-sync-header">
+          <span>弹幕同步</span>
+          <span class="k-danmaku-sync-value" data-id="danmaku-sync-value">0s</span>
+        </div>
+        <div class="k-danmaku-sync-row">
+          <button type="button" class="k-danmaku-sync-btn" data-sync-delta="-0.5">提前 0.5s</button>
+          <button type="button" class="k-danmaku-sync-btn k-danmaku-sync-reset" data-sync-reset disabled>复位</button>
+          <button type="button" class="k-danmaku-sync-btn" data-sync-delta="0.5">延后 0.5s</button>
+        </div>
+        <div class="k-danmaku-sync-row">
+          <button type="button" class="k-danmaku-sync-btn" data-sync-delta="-5">提前 5s</button>
+          <button type="button" class="k-danmaku-sync-btn" data-sync-delta="5">延后 5s</button>
+        </div>
+      </div>
     </div>
     `
 				},
@@ -5534,13 +5549,16 @@ userAgent: ${navigator.userAgent}
 			_defineProperty(this, "$danmakuDensity", this.$danmaku.find("[name='danmakuDensity']"));
 			_defineProperty(this, "$danmakuScrollAreaPercent", this.$danmaku.find("[name='danmakuScrollAreaPercent']"));
 			_defineProperty(this, "$danmakuMode", this.$danmaku.find("[name='danmakuMode']"));
+			_defineProperty(this, "$danmakuSyncValue", this.$danmaku.find("[data-id=\"danmaku-sync-value\"]"));
+			_defineProperty(this, "$danmakuSyncButtons", this.$danmaku.find("[data-sync-delta]"));
+			_defineProperty(this, "$danmakuSyncReset", this.$danmaku.find("[data-sync-reset]"));
 			_defineProperty(this, "$log", this.$danmakuOverlay.find("#k-player-danmaku-log"));
 			this.$danmakuOverlay.attr("id", "k-player-danmaku-overlay");
 		}
 	};
 	//#endregion
 	//#region src/player/plugins/danmaku/index.scss
-	injectStyle("#k-player-danmaku {\n  position: absolute;\n  left: 0;\n  top: 0;\n  right: 0;\n  bottom: 0;\n  z-index: 10;\n  pointer-events: none;\n  font-family: system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Open Sans\", \"Helvetica Neue\", sans-serif;\n}\n#k-player-danmaku-notification {\n  line-height: 1.6;\n}\n#k-player-danmaku-notification .title {\n  text-align: center;\n  font-weight: 500;\n  font-size: 16px;\n}\n#k-player-danmaku-notification img {\n  width: 40%;\n  display: block;\n  margin: 0 auto 8px;\n}\n#k-player-danmaku-notification a {\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-notification p {\n  margin: 0;\n}\n#k-player-danmaku-notification p:not(:last-child) {\n  margin-bottom: 8px;\n}\n#k-player-danmaku .k-danmaku {\n  font-size: calc(var(--danmaku-font-size, 24px) * var(--danmaku-font-size-scale, 1));\n  font-family: SimHei, \"Microsoft JhengHei\", Arial, Helvetica, sans-serif;\n  font-weight: bold;\n  text-shadow: black 1px 0px 1px, black 0px 1px 1px, black 0px -1px 1px, black -1px 0px 1px;\n  line-height: 1.3;\n}\n#k-player-danmaku .k-danmaku--scrolling {\n  animation-duration: var(--duration) !important;\n  animation-delay: var(--delay) !important;\n}\n@media (max-width: 576px) {\n  #k-player-danmaku .k-danmaku {\n    --danmaku-font-size: 16px;\n  }\n}\n#k-player-danmaku-overlay {\n  width: 210px;\n}\n#k-player-danmaku-search-form > * {\n  font-size: 14px;\n  box-sizing: border-box;\n  text-align: left;\n}\n#k-player-danmaku-search-form input,\n#k-player-danmaku-search-form select {\n  display: block;\n  margin-top: 6px;\n  width: 100%;\n}\n#k-player-danmaku-search-form label {\n  display: block;\n}\n#k-player-danmaku-search-form label > span:not(.open-danmaku-list) {\n  line-height: 1.4;\n  color: var(--k-player-field-label);\n}\n#k-player-danmaku-search-form label + label {\n  margin-top: 12px;\n}\n#k-player-danmaku-search-form .open-danmaku-list {\n  cursor: pointer;\n  transition: color 0.15s;\n}\n#k-player-danmaku-search-form .open-danmaku-list:hover, #k-player-danmaku-search-form .open-danmaku-list:hover * {\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-search-form .specific-thanks {\n  color: rgba(255, 255, 255, 0.72);\n  font-size: 12px;\n  position: absolute;\n  left: 8px;\n  bottom: 8px;\n  user-select: none;\n}\n#k-player-danmaku-setting-form {\n  padding: 0;\n}\n#k-player-danmaku-setting-form input {\n  margin: 0;\n}\n#k-player-danmaku-filter-form {\n  padding: 0;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper {\n  display: flex;\n  align-items: center;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper > div {\n  flex: 1;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper > div input {\n  width: 100%;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper label {\n  margin-left: 8px;\n  border: 0;\n  color: white;\n  cursor: pointer;\n  transition: color 0.15s;\n  white-space: nowrap;\n  user-select: none;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper label:hover {\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-filter-table {\n  margin-top: 8px;\n}\n#k-player-danmaku-filter-table .ft-body {\n  height: 200px;\n  overflow: auto;\n}\n#k-player-danmaku-filter-table .ft-body::-webkit-scrollbar {\n  display: none;\n}\n#k-player-danmaku-filter-table .ft-row {\n  display: flex;\n  border-radius: 4px;\n  transition: all 0.15s;\n}\n#k-player-danmaku-filter-table .ft-row:hover {\n  background: var(--k-player-background-highlight);\n}\n#k-player-danmaku-filter-table .ft-content {\n  padding: 4px 8px;\n  flex: 1px;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n#k-player-danmaku-filter-table .ft-op {\n  flex-shrink: 0;\n  padding: 4px 8px;\n}\n#k-player-danmaku-filter-table a {\n  color: white;\n  cursor: pointer;\n  transition: color 0.15s;\n  user-select: none;\n}\n#k-player-danmaku-filter-table a:hover {\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-log {\n  position: absolute;\n  inset: 0;\n  padding: 8px;\n  overflow: auto;\n}\n#k-player-danmaku-log .k-player-danmaku-log-item {\n  border-bottom: 1px solid rgba(255, 255, 255, 0.2);\n  padding-bottom: 4px;\n  margin-bottom: 4px;\n  line-height: 1.4;\n}\n#k-player-danmaku-log .k-player-danmaku-log-content {\n  padding: 4px 8px;\n  border-radius: 4px;\n  background: rgba(255, 255, 255, 0.2);\n  margin-top: 4px;\n}\n#k-player-danmaku-log .k-player-danmaku-log-code {\n  white-space: pre-wrap;\n  word-wrap: break-word;\n  display: -webkit-box;\n  -webkit-line-clamp: 3;\n  line-clamp: 3;\n  -webkit-box-orient: vertical;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  max-height: 60px;\n  font-size: 12px;\n}\n\n#k-player-pbp {\n  position: absolute;\n  top: -17px;\n  height: 28px;\n  -webkit-appearance: none;\n  appearance: none;\n  left: 0;\n  position: absolute;\n  margin-left: calc(var(--plyr-range-thumb-height, 13px) * -0.5);\n  margin-right: calc(var(--plyr-range-thumb-height, 13px) * -0.5);\n  width: calc(100% + var(--plyr-range-thumb-height, 13px));\n  pointer-events: none;\n}\n\n#k-player-pbp-played-path {\n  color: var(--k-player-primary-color);\n}\n\n.plyr__controls__item.plyr__progress__container:hover #k-player-pbp {\n  top: -18px;\n}\n\n.plyr__switch-danmaku .icon--pressed {\n  --color: var(--k-player-primary-color);\n  transition: 0.3s all ease;\n}\n\n.plyr__switch-danmaku:hover .icon--pressed {\n  --color: white;\n}\n\n.k-popover-active .plyr__tooltip {\n  display: none;\n}\n\n.k-player-controls-force-show.plyr .plyr__controls {\n  opacity: 1;\n  pointer-events: auto;\n  transform: translateY(0);\n}\n\n.k-player-danmaku-list {\n  box-sizing: border-box;\n  font-size: 14px;\n  line-height: normal;\n  font-family: system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Open Sans\", \"Helvetica Neue\", sans-serif;\n}\n.k-player-danmaku-list-wrapper {\n  height: 500px;\n  max-height: 80vh;\n  display: flex;\n  flex-direction: column;\n}\n.k-player-danmaku-list-table-wrapper {\n  flex: 1;\n  min-height: 0;\n  overflow-y: scroll;\n  position: relative;\n}\n.k-player-danmaku-list-table-wrapper::-webkit-scrollbar {\n  width: 8px;\n}\n.k-player-danmaku-list-table-wrapper::-webkit-scrollbar-thumb {\n  background: rgba(0, 0, 0, 0.15);\n  border-radius: 999px;\n}\n.k-player-danmaku-list-table-wrapper::-webkit-scrollbar-thumb:hover {\n  background-color: rgba(0, 0, 0, 0.45);\n}\n.k-player-danmaku-list-table {\n  width: 100%;\n  border-spacing: 0;\n  border-collapse: separate;\n  table-layout: fixed;\n}\n.k-player-danmaku-list-table th,\n.k-player-danmaku-list-table td {\n  padding: 10px 8px;\n  border-bottom: 1px solid var(--k-modal-line);\n  word-wrap: break-word;\n  word-break: break-all;\n  white-space: nowrap;\n}\n.k-player-danmaku-list-table th {\n  position: sticky;\n  background-color: white;\n  top: 0;\n  z-index: 1;\n}\n.k-player-danmaku-list-table th:nth-child(1) {\n  width: 55px;\n}\n.k-player-danmaku-list-table td:nth-child(2) {\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.k-player-danmaku-list-table th:nth-child(3) {\n  width: 100px;\n}\n.k-player-danmaku-list-table a {\n  color: var(--k-player-primary-color);\n  margin: -4px 0 -4px -8px;\n  padding: 4px 8px;\n  border-radius: var(--k-radius-xs);\n  text-decoration: none;\n  cursor: pointer;\n  display: inline-block;\n  white-space: nowrap;\n}\n.k-player-danmaku-list-table a:hover {\n  color: var(--k-player-primary-color);\n  background-color: var(--k-player-primary-color-highlight);\n}");
+	injectStyle("#k-player-danmaku {\n  position: absolute;\n  left: 0;\n  top: 0;\n  right: 0;\n  bottom: 0;\n  z-index: 10;\n  pointer-events: none;\n  font-family: system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Open Sans\", \"Helvetica Neue\", sans-serif;\n}\n#k-player-danmaku-notification {\n  line-height: 1.6;\n}\n#k-player-danmaku-notification .title {\n  text-align: center;\n  font-weight: 500;\n  font-size: 16px;\n}\n#k-player-danmaku-notification img {\n  width: 40%;\n  display: block;\n  margin: 0 auto 8px;\n}\n#k-player-danmaku-notification a {\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-notification p {\n  margin: 0;\n}\n#k-player-danmaku-notification p:not(:last-child) {\n  margin-bottom: 8px;\n}\n#k-player-danmaku .k-danmaku {\n  font-size: calc(var(--danmaku-font-size, 24px) * var(--danmaku-font-size-scale, 1));\n  font-family: SimHei, \"Microsoft JhengHei\", Arial, Helvetica, sans-serif;\n  font-weight: bold;\n  text-shadow: black 1px 0px 1px, black 0px 1px 1px, black 0px -1px 1px, black -1px 0px 1px;\n  line-height: 1.3;\n}\n#k-player-danmaku .k-danmaku--scrolling {\n  animation-duration: var(--duration) !important;\n  animation-delay: var(--delay) !important;\n}\n@media (max-width: 576px) {\n  #k-player-danmaku .k-danmaku {\n    --danmaku-font-size: 16px;\n  }\n}\n#k-player-danmaku-overlay {\n  width: 232px;\n}\n#k-player-danmaku-search-form > * {\n  font-size: 14px;\n  box-sizing: border-box;\n  text-align: left;\n}\n#k-player-danmaku-search-form input,\n#k-player-danmaku-search-form select {\n  display: block;\n  margin-top: 6px;\n  width: 100%;\n}\n#k-player-danmaku-search-form label {\n  display: block;\n}\n#k-player-danmaku-search-form label > span:not(.open-danmaku-list) {\n  line-height: 1.4;\n  color: var(--k-player-field-label);\n}\n#k-player-danmaku-search-form label + label {\n  margin-top: 12px;\n}\n#k-player-danmaku-search-form .open-danmaku-list {\n  cursor: pointer;\n  transition: color 0.15s;\n}\n#k-player-danmaku-search-form .open-danmaku-list:hover, #k-player-danmaku-search-form .open-danmaku-list:hover * {\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-search-form .specific-thanks {\n  color: rgba(255, 255, 255, 0.72);\n  font-size: 12px;\n  position: absolute;\n  left: 8px;\n  bottom: 8px;\n  user-select: none;\n}\n#k-player-danmaku-setting-form {\n  padding: 0;\n}\n#k-player-danmaku-setting-form input {\n  margin: 0;\n}\n#k-player-danmaku-setting-form .k-danmaku-sync {\n  flex-direction: column;\n  align-items: stretch;\n  gap: 6px;\n  padding-top: 8px;\n  border-top: 1px solid rgba(255, 255, 255, 0.14);\n}\n#k-player-danmaku-setting-form .k-danmaku-sync-header {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n}\n#k-player-danmaku-setting-form .k-danmaku-sync-value {\n  font-size: 12px;\n  color: var(--k-player-field-label);\n  font-variant-numeric: tabular-nums;\n}\n#k-player-danmaku-setting-form .k-danmaku-sync-value.is-shifted {\n  color: var(--k-player-primary-color);\n  font-weight: 600;\n}\n#k-player-danmaku-setting-form .k-danmaku-sync-row {\n  display: flex;\n  gap: 6px;\n}\n#k-player-danmaku-setting-form .k-danmaku-sync-btn {\n  flex: 1;\n  min-width: 0;\n  min-height: 30px;\n  padding: 4px 6px;\n  border: 1px solid var(--k-player-field-line);\n  border-radius: var(--k-radius-sm);\n  background: var(--k-player-field-fill);\n  color: var(--k-player-field-ink);\n  font-family: inherit;\n  font-size: 12px;\n  line-height: 1.2;\n  white-space: nowrap;\n  cursor: pointer;\n  user-select: none;\n  touch-action: manipulation;\n  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;\n}\n#k-player-danmaku-setting-form .k-danmaku-sync-btn:hover:not(:disabled) {\n  background: var(--k-player-field-fill-hover);\n  border-color: var(--k-player-field-line-hover);\n}\n#k-player-danmaku-setting-form .k-danmaku-sync-btn:active:not(:disabled) {\n  background: var(--k-player-primary-color-highlight);\n  border-color: var(--k-player-primary-color);\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-setting-form .k-danmaku-sync-btn:disabled {\n  opacity: 0.45;\n  cursor: not-allowed;\n}\n#k-player-danmaku-setting-form .k-danmaku-sync-reset:not(:disabled) {\n  border-color: var(--k-player-primary-color);\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-filter-form {\n  padding: 0;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper {\n  display: flex;\n  align-items: center;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper > div {\n  flex: 1;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper > div input {\n  width: 100%;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper label {\n  margin-left: 8px;\n  border: 0;\n  color: white;\n  cursor: pointer;\n  transition: color 0.15s;\n  white-space: nowrap;\n  user-select: none;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper label:hover {\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-filter-table {\n  margin-top: 8px;\n}\n#k-player-danmaku-filter-table .ft-body {\n  height: 200px;\n  overflow: auto;\n}\n#k-player-danmaku-filter-table .ft-body::-webkit-scrollbar {\n  display: none;\n}\n#k-player-danmaku-filter-table .ft-row {\n  display: flex;\n  border-radius: 4px;\n  transition: all 0.15s;\n}\n#k-player-danmaku-filter-table .ft-row:hover {\n  background: var(--k-player-background-highlight);\n}\n#k-player-danmaku-filter-table .ft-content {\n  padding: 4px 8px;\n  flex: 1px;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n#k-player-danmaku-filter-table .ft-op {\n  flex-shrink: 0;\n  padding: 4px 8px;\n}\n#k-player-danmaku-filter-table a {\n  color: white;\n  cursor: pointer;\n  transition: color 0.15s;\n  user-select: none;\n}\n#k-player-danmaku-filter-table a:hover {\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-log {\n  position: absolute;\n  inset: 0;\n  padding: 8px;\n  overflow: auto;\n}\n#k-player-danmaku-log .k-player-danmaku-log-item {\n  border-bottom: 1px solid rgba(255, 255, 255, 0.2);\n  padding-bottom: 4px;\n  margin-bottom: 4px;\n  line-height: 1.4;\n}\n#k-player-danmaku-log .k-player-danmaku-log-content {\n  padding: 4px 8px;\n  border-radius: 4px;\n  background: rgba(255, 255, 255, 0.2);\n  margin-top: 4px;\n}\n#k-player-danmaku-log .k-player-danmaku-log-code {\n  white-space: pre-wrap;\n  word-wrap: break-word;\n  display: -webkit-box;\n  -webkit-line-clamp: 3;\n  line-clamp: 3;\n  -webkit-box-orient: vertical;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  max-height: 60px;\n  font-size: 12px;\n}\n\n#k-player-pbp {\n  position: absolute;\n  top: -17px;\n  height: 28px;\n  -webkit-appearance: none;\n  appearance: none;\n  left: 0;\n  position: absolute;\n  margin-left: calc(var(--plyr-range-thumb-height, 13px) * -0.5);\n  margin-right: calc(var(--plyr-range-thumb-height, 13px) * -0.5);\n  width: calc(100% + var(--plyr-range-thumb-height, 13px));\n  pointer-events: none;\n}\n\n#k-player-pbp-played-path {\n  color: var(--k-player-primary-color);\n}\n\n.plyr__controls__item.plyr__progress__container:hover #k-player-pbp {\n  top: -18px;\n}\n\n.plyr__switch-danmaku .icon--pressed {\n  --color: var(--k-player-primary-color);\n  transition: 0.3s all ease;\n}\n\n.plyr__switch-danmaku:hover .icon--pressed {\n  --color: white;\n}\n\n.k-popover-active .plyr__tooltip {\n  display: none;\n}\n\n.k-player-controls-force-show.plyr .plyr__controls {\n  opacity: 1;\n  pointer-events: auto;\n  transform: translateY(0);\n}\n\n.k-player-danmaku-list {\n  box-sizing: border-box;\n  font-size: 14px;\n  line-height: normal;\n  font-family: system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Open Sans\", \"Helvetica Neue\", sans-serif;\n}\n.k-player-danmaku-list-wrapper {\n  height: 500px;\n  max-height: 80vh;\n  display: flex;\n  flex-direction: column;\n}\n.k-player-danmaku-list-table-wrapper {\n  flex: 1;\n  min-height: 0;\n  overflow-y: scroll;\n  position: relative;\n}\n.k-player-danmaku-list-table-wrapper::-webkit-scrollbar {\n  width: 8px;\n}\n.k-player-danmaku-list-table-wrapper::-webkit-scrollbar-thumb {\n  background: rgba(0, 0, 0, 0.15);\n  border-radius: 999px;\n}\n.k-player-danmaku-list-table-wrapper::-webkit-scrollbar-thumb:hover {\n  background-color: rgba(0, 0, 0, 0.45);\n}\n.k-player-danmaku-list-table {\n  width: 100%;\n  border-spacing: 0;\n  border-collapse: separate;\n  table-layout: fixed;\n}\n.k-player-danmaku-list-table th,\n.k-player-danmaku-list-table td {\n  padding: 10px 8px;\n  border-bottom: 1px solid var(--k-modal-line);\n  word-wrap: break-word;\n  word-break: break-all;\n  white-space: nowrap;\n}\n.k-player-danmaku-list-table th {\n  position: sticky;\n  background-color: white;\n  top: 0;\n  z-index: 1;\n}\n.k-player-danmaku-list-table th:nth-child(1) {\n  width: 55px;\n}\n.k-player-danmaku-list-table td:nth-child(2) {\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.k-player-danmaku-list-table th:nth-child(3) {\n  width: 100px;\n}\n.k-player-danmaku-list-table a {\n  color: var(--k-player-primary-color);\n  margin: -4px 0 -4px -8px;\n  padding: 4px 8px;\n  border-radius: var(--k-radius-xs);\n  text-decoration: none;\n  cursor: pointer;\n  display: inline-block;\n  white-space: nowrap;\n}\n.k-player-danmaku-list-table a:hover {\n  color: var(--k-player-primary-color);\n  background-color: var(--k-player-primary-color-highlight);\n}");
 	//#endregion
 	//#region src/player/plugins/danmaku/parser.ts
 	function parsePakkuDanmakuXML(xml) {
@@ -5727,6 +5745,7 @@ userAgent: ${navigator.userAgent}
 				}
 				_this.loadedEpisodeId = episodeId;
 				_this.state.syncDiff = 0;
+				_this.updateDanmakuSyncUI();
 				_this.state.state = 3;
 				_this.start();
 				_this.player.message.destroy();
@@ -5843,6 +5862,7 @@ userAgent: ${navigator.userAgent}
 							_this.resetEpisodeLoad();
 							_this.state.comments = parsePakkuDanmakuXML(reader.result);
 							_this.state.syncDiff = 0;
+							_this.updateDanmakuSyncUI();
 							_this.state.state = 3;
 							_this.start();
 							_this.messageLog(`已加载 ${_this.state.comments.length} 条弹幕`);
@@ -5964,9 +5984,58 @@ userAgent: ${navigator.userAgent}
 					this.player.configSaveToLocal("danmakuMode", modes);
 					if (this.core) this.refreshDanmaku();
 				});
+				this.elements.$danmakuSyncButtons.on("click", (e) => {
+					const delta = parseFloat($(e.currentTarget).attr("data-sync-delta") || "");
+					if (!isNaN(delta)) this.shiftDanmakuSync(delta);
+				});
+				this.elements.$danmakuSyncReset.on("click", () => {
+					this.resetDanmakuSync();
+				});
+				this.updateDanmakuSyncUI();
 				createFilter(this.player);
 				createDanmakuList(this.player);
 				this.injectDanmakuDropEvent();
+			});
+			_defineProperty(this, "updateDanmakuSyncUI", () => {
+				const syncDiff = normalizeSyncDiff(this.state.syncDiff);
+				this.state.syncDiff = syncDiff;
+				this.elements.$danmakuSyncValue.text(formatSyncDiff(syncDiff)).toggleClass("is-shifted", syncDiff !== 0);
+				this.elements.$danmakuSyncReset.prop("disabled", syncDiff === 0);
+			});
+			_defineProperty(this, "shiftDanmakuSync", (delta) => {
+				if (!this.state.comments.length) {
+					this.player.message.destroy();
+					this.player.message.info("当前暂无可调整的弹幕");
+					return;
+				}
+				const nextSyncDiff = normalizeSyncDiff(this.state.syncDiff + delta);
+				const appliedDelta = normalizeSyncDiff(nextSyncDiff - this.state.syncDiff);
+				if (!appliedDelta) return;
+				this.state.comments.forEach((comment) => {
+					comment.time += appliedDelta;
+				});
+				this.state.syncDiff = nextSyncDiff;
+				this.updateDanmakuSyncUI();
+				const actionLabel = appliedDelta < 0 ? "提前" : "延后";
+				this.player.message.destroy();
+				this.player.message.info(`弹幕同步：${actionLabel}${Math.abs(appliedDelta)}s（${formatSyncDiff(nextSyncDiff)}）`);
+				this.refreshDanmaku();
+			});
+			_defineProperty(this, "resetDanmakuSync", () => {
+				if (!this.state.comments.length) {
+					this.player.message.destroy();
+					this.player.message.info("当前暂无可调整的弹幕");
+					return;
+				}
+				const currentDiff = normalizeSyncDiff(this.state.syncDiff);
+				if (currentDiff !== 0) this.state.comments.forEach((comment) => {
+					comment.time += -currentDiff;
+				});
+				this.state.syncDiff = 0;
+				this.updateDanmakuSyncUI();
+				this.player.message.destroy();
+				this.player.message.info("弹幕同步：已复位");
+				if (currentDiff !== 0) this.refreshDanmaku();
 			});
 			_defineProperty(this, "switchDanmaku", (bool) => {
 				var _bool;
@@ -6035,14 +6104,7 @@ userAgent: ${navigator.userAgent}
 	});
 	Shortcuts.registerCommand("danmakuSyncBack", function() {
 		var _this$danmaku2;
-		if (!((_this$danmaku2 = this.danmaku) === null || _this$danmaku2 === void 0 ? void 0 : _this$danmaku2.state.comments)) return;
-		this.danmaku.state.comments.forEach((comment) => {
-			comment.time += .5;
-		});
-		this.danmaku.state.syncDiff += .5;
-		this.message.destroy();
-		this.message.info(`弹幕同步：滞后了0.5s（${this.danmaku.state.syncDiff}s）`);
-		this.danmaku.refreshDanmaku();
+		(_this$danmaku2 = this.danmaku) === null || _this$danmaku2 === void 0 || _this$danmaku2.shiftDanmakuSync(.5);
 	});
 	Shortcuts.keyBindings.registerKeyBinding({
 		command: "danmakuSyncForward",
@@ -6051,14 +6113,7 @@ userAgent: ${navigator.userAgent}
 	});
 	Shortcuts.registerCommand("danmakuSyncForward", function() {
 		var _this$danmaku3;
-		if (!((_this$danmaku3 = this.danmaku) === null || _this$danmaku3 === void 0 ? void 0 : _this$danmaku3.state.comments)) return;
-		this.danmaku.state.comments.forEach((comment) => {
-			comment.time += -.5;
-		});
-		this.danmaku.state.syncDiff += -.5;
-		this.message.destroy();
-		this.message.info(`弹幕同步：超前了0.5s（${this.danmaku.state.syncDiff}s）`);
-		this.danmaku.refreshDanmaku();
+		(_this$danmaku3 = this.danmaku) === null || _this$danmaku3 === void 0 || _this$danmaku3.shiftDanmakuSync(-.5);
 	});
 	Shortcuts.keyBindings.registerKeyBinding({
 		command: "danmakuSyncRestore",
@@ -6067,15 +6122,17 @@ userAgent: ${navigator.userAgent}
 	});
 	Shortcuts.registerCommand("danmakuSyncRestore", function() {
 		var _this$danmaku4;
-		if (!((_this$danmaku4 = this.danmaku) === null || _this$danmaku4 === void 0 ? void 0 : _this$danmaku4.state.comments)) return;
-		this.danmaku.state.comments.forEach((comment) => {
-			comment.time += -this.danmaku.state.syncDiff;
-		});
-		this.danmaku.state.syncDiff = 0;
-		this.message.destroy();
-		this.message.info("弹幕同步：已复位");
-		this.danmaku.refreshDanmaku();
+		(_this$danmaku4 = this.danmaku) === null || _this$danmaku4 === void 0 || _this$danmaku4.resetDanmakuSync();
 	});
+	const normalizeSyncDiff = (value) => {
+		const rounded = Math.round(value * 10) / 10;
+		return Object.is(rounded, -0) ? 0 : rounded;
+	};
+	const formatSyncDiff = (diff) => {
+		const normalized = normalizeSyncDiff(diff);
+		if (normalized === 0) return "0s";
+		return normalized < 0 ? `提前 ${Math.abs(normalized)}s` : `延后 ${Math.abs(normalized)}s`;
+	};
 	const renderSelectOptions = (target, options) => {
 		const html = options.reduce((html, option) => html + `<option value="${option.id}">${option.name}</option>`, "");
 		target.html(html);
