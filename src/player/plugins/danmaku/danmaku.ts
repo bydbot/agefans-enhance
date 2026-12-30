@@ -272,6 +272,7 @@ class DanmakuPlugin {
 
     this.loadedEpisodeId = episodeId
     this.state.syncDiff = 0
+    this.updateDanmakuSyncUI()
     this.state.state = RunState.getComments
     this.start()
 
@@ -456,6 +457,7 @@ class DanmakuPlugin {
           this.resetEpisodeLoad()
           this.state.comments = parsePakkuDanmakuXML(reader.result as string)
           this.state.syncDiff = 0
+          this.updateDanmakuSyncUI()
           this.state.state = RunState.getComments
           this.start()
 
@@ -626,11 +628,76 @@ class DanmakuPlugin {
       }
     })
 
+    this.elements.$danmakuSyncButtons.on('click', (e) => {
+      const delta = parseFloat($(e.currentTarget).attr('data-sync-delta') || '')
+      if (!isNaN(delta)) this.shiftDanmakuSync(delta)
+    })
+    this.elements.$danmakuSyncReset.on('click', () => {
+      this.resetDanmakuSync()
+    })
+    this.updateDanmakuSyncUI()
+
     createFilter(this.player)
 
     createDanmakuList(this.player)
 
     this.injectDanmakuDropEvent()
+  }
+
+  updateDanmakuSyncUI = () => {
+    const syncDiff = normalizeSyncDiff(this.state.syncDiff)
+    this.state.syncDiff = syncDiff
+    this.elements.$danmakuSyncValue
+      .text(formatSyncDiff(syncDiff))
+      .toggleClass('is-shifted', syncDiff !== 0)
+    this.elements.$danmakuSyncReset.prop('disabled', syncDiff === 0)
+  }
+
+  shiftDanmakuSync = (delta: number) => {
+    if (!this.state.comments.length) {
+      this.player.message.destroy()
+      this.player.message.info('当前暂无可调整的弹幕')
+      return
+    }
+    const nextSyncDiff = normalizeSyncDiff(this.state.syncDiff + delta)
+    const appliedDelta = normalizeSyncDiff(nextSyncDiff - this.state.syncDiff)
+    if (!appliedDelta) return
+
+    this.state.comments.forEach((comment) => {
+      comment.time += appliedDelta
+    })
+    this.state.syncDiff = nextSyncDiff
+    this.updateDanmakuSyncUI()
+
+    const actionLabel = appliedDelta < 0 ? '提前' : '延后'
+    this.player.message.destroy()
+    this.player.message.info(
+      `弹幕同步：${actionLabel}${Math.abs(appliedDelta)}s（${formatSyncDiff(
+        nextSyncDiff
+      )}）`
+    )
+    this.refreshDanmaku()
+  }
+
+  resetDanmakuSync = () => {
+    if (!this.state.comments.length) {
+      this.player.message.destroy()
+      this.player.message.info('当前暂无可调整的弹幕')
+      return
+    }
+    const currentDiff = normalizeSyncDiff(this.state.syncDiff)
+    if (currentDiff !== 0) {
+      this.state.comments.forEach((comment) => {
+        comment.time += -currentDiff
+      })
+    }
+    this.state.syncDiff = 0
+    this.updateDanmakuSyncUI()
+    this.player.message.destroy()
+    this.player.message.info('弹幕同步：已复位')
+    if (currentDiff !== 0) {
+      this.refreshDanmaku()
+    }
   }
 
   switchDanmaku = (bool?: boolean) => {
@@ -687,14 +754,7 @@ Shortcuts.keyBindings.registerKeyBinding({
   key: ',',
 })
 Shortcuts.registerCommand(Commands.danmakuSyncBack, function () {
-  if (!this.danmaku?.state.comments) return
-  this.danmaku.state.comments.forEach((comment) => {
-    comment.time += 0.5
-  })
-  this.danmaku.state.syncDiff += 0.5
-  this.message.destroy()
-  this.message.info(`弹幕同步：滞后了0.5s（${this.danmaku.state.syncDiff}s）`)
-  this.danmaku.refreshDanmaku()
+  this.danmaku?.shiftDanmakuSync(0.5)
 })
 Shortcuts.keyBindings.registerKeyBinding({
   command: Commands.danmakuSyncForward,
@@ -702,14 +762,7 @@ Shortcuts.keyBindings.registerKeyBinding({
   key: '.',
 })
 Shortcuts.registerCommand(Commands.danmakuSyncForward, function () {
-  if (!this.danmaku?.state.comments) return
-  this.danmaku.state.comments.forEach((comment) => {
-    comment.time += -0.5
-  })
-  this.danmaku.state.syncDiff += -0.5
-  this.message.destroy()
-  this.message.info(`弹幕同步：超前了0.5s（${this.danmaku.state.syncDiff}s）`)
-  this.danmaku.refreshDanmaku()
+  this.danmaku?.shiftDanmakuSync(-0.5)
 })
 Shortcuts.keyBindings.registerKeyBinding({
   command: Commands.danmakuSyncRestore,
@@ -717,15 +770,21 @@ Shortcuts.keyBindings.registerKeyBinding({
   key: '/',
 })
 Shortcuts.registerCommand(Commands.danmakuSyncRestore, function () {
-  if (!this.danmaku?.state.comments) return
-  this.danmaku.state.comments.forEach((comment) => {
-    comment.time += -this.danmaku!.state.syncDiff
-  })
-  this.danmaku.state.syncDiff = 0
-  this.message.destroy()
-  this.message.info('弹幕同步：已复位')
-  this.danmaku.refreshDanmaku()
+  this.danmaku?.resetDanmakuSync()
 })
+
+const normalizeSyncDiff = (value: number) => {
+  const rounded = Math.round(value * 10) / 10
+  return Object.is(rounded, -0) ? 0 : rounded
+}
+
+const formatSyncDiff = (diff: number) => {
+  const normalized = normalizeSyncDiff(diff)
+  if (normalized === 0) return '0s'
+  return normalized < 0
+    ? `提前 ${Math.abs(normalized)}s`
+    : `延后 ${Math.abs(normalized)}s`
+}
 
 // 更新 anime select
 const renderSelectOptions = (target: JQuery, options: (Anime | Episode)[]) => {

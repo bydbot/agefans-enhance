@@ -53,7 +53,7 @@
   }
 
   &-overlay {
-    width: 210px;
+    width: 232px;
   }
 
   &-search-form {
@@ -106,6 +106,78 @@
     padding: 0;
     input {
       margin: 0;
+    }
+
+    .k-danmaku-sync {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+
+      &-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      &-value {
+        font-size: 12px;
+        color: var(--k-player-field-label);
+        font-variant-numeric: tabular-nums;
+
+        &.is-shifted {
+          color: var(--k-player-primary-color);
+          font-weight: 600;
+        }
+      }
+
+      &-row {
+        display: flex;
+        gap: 6px;
+      }
+
+      &-btn {
+        flex: 1;
+        min-width: 0;
+        min-height: 30px;
+        padding: 4px 6px;
+        border: 1px solid var(--k-player-field-line);
+        border-radius: var(--k-radius-sm);
+        background: var(--k-player-field-fill);
+        color: var(--k-player-field-ink);
+        font-family: inherit;
+        font-size: 12px;
+        line-height: 1.2;
+        white-space: nowrap;
+        cursor: pointer;
+        user-select: none;
+        touch-action: manipulation;
+        transition: background-color 0.15s ease, border-color 0.15s ease,
+          color 0.15s ease, opacity 0.15s ease;
+
+        &:hover:not(:disabled) {
+          background: var(--k-player-field-fill-hover);
+          border-color: var(--k-player-field-line-hover);
+        }
+
+        &:active:not(:disabled) {
+          background: var(--k-player-primary-color-highlight);
+          border-color: var(--k-player-primary-color);
+          color: var(--k-player-primary-color);
+        }
+
+        &:disabled {
+          opacity: 0.45;
+          cursor: not-allowed;
+        }
+      }
+
+      &-reset:not(:disabled) {
+        border-color: var(--k-player-primary-color);
+        color: var(--k-player-primary-color);
+      }
     }
   }
   &-filter-form {

@@ -92,6 +92,21 @@ export class DanmakuElements {
           <span>彩</span>
         </label>
       </div>
+      <div class="k-settings-item k-danmaku-sync">
+        <div class="k-danmaku-sync-header">
+          <span>弹幕同步</span>
+          <span class="k-danmaku-sync-value" data-id="danmaku-sync-value">0s</span>
+        </div>
+        <div class="k-danmaku-sync-row">
+          <button type="button" class="k-danmaku-sync-btn" data-sync-delta="-0.5">提前 0.5s</button>
+          <button type="button" class="k-danmaku-sync-btn k-danmaku-sync-reset" data-sync-reset disabled>复位</button>
+          <button type="button" class="k-danmaku-sync-btn" data-sync-delta="0.5">延后 0.5s</button>
+        </div>
+        <div class="k-danmaku-sync-row">
+          <button type="button" class="k-danmaku-sync-btn" data-sync-delta="-5">提前 5s</button>
+          <button type="button" class="k-danmaku-sync-btn" data-sync-delta="5">延后 5s</button>
+        </div>
+      </div>
     </div>
     `,
     },
@@ -199,5 +214,9 @@ export class DanmakuElements {
     "[name='danmakuScrollAreaPercent']"
   )
   $danmakuMode = this.$danmaku.find<HTMLInputElement>("[name='danmakuMode']")
+  $danmakuSyncValue = this.$danmaku.find('[data-id="danmaku-sync-value"]')
+  $danmakuSyncButtons =
+    this.$danmaku.find<HTMLButtonElement>('[data-sync-delta]')
+  $danmakuSyncReset = this.$danmaku.find<HTMLButtonElement>('[data-sync-reset]')
   $log = this.$danmakuOverlay.find('#k-player-danmaku-log')
 }
