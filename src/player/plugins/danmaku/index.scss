@@ -103,7 +103,14 @@
     }
   }
   &-setting-form {
-    padding: 0;
+    position: absolute;
+    inset: 0;
+    padding: 8px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+
     input {
       margin: 0;
     }
