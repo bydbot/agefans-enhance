@@ -9,6 +9,11 @@
 
 .k-player-fullscreen .k-touch-layer,
 #k-player-wrapper.k-player-widescreen .k-touch-layer {
+  // 上下预留系统手势区，避免全屏下滑状态栏或上滑手势条被匹配成音量/亮度调整
+  top: 56px;
+  top: max(56px, env(safe-area-inset-top));
+  bottom: 56px;
+  bottom: max(56px, env(safe-area-inset-bottom));
   touch-action: none;
 }
 
